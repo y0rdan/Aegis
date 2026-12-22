@@ -1,23 +1,26 @@
-import { mapTopicToDomain, normalizeCert } from '../data/certs'
 import type { ExamQuestion, Locale, StudyGuide } from '../types'
 import { interleaveCards } from './chunks'
 import { PRO_INPUT_CAP } from './pricing'
 import { buildStudyPack, preferExam, preferGuide } from './studyPack'
 import { parseYoutubeUrl } from './youtube'
+
 export interface GeneratedCard {
   front: string
   back: string
   explanation: string
 }
+
 export type SourceType = 'notes' | 'pdf' | 'txt' | 'youtube'
+
 export interface GenerateInput {
   sourceType: SourceType
   text?: string
   youtubeUrl?: string
   title?: string
-  language: Locale
   cert?: string
+  language: Locale
 }
+
 export interface GenerateSuccess {
   ok: true
   demo: boolean
@@ -34,17 +37,22 @@ export interface GenerateSuccess {
   examQuestions: ExamQuestion[]
   studyGuide: StudyGuide
 }
+
 export interface GenerateFailure {
   ok: false
-  error: 'empty' | 'too_short' | 'bad_url' | 'invalid' | 'too_long' | 'disabled' | 'rate_limited' | 'quota' | 'captions' | 'sign_in_required'
+  error: 'empty' | 'too_short' | 'bad_url' | 'invalid' | 'too_long' | 'disabled' | 'rate_limited' | 'quota' | 'captions' | 'sign_in_required' | 'ai_failed'
 }
+
 export type GenerateResult = GenerateSuccess | GenerateFailure
+
 const MAX_CHARS = PRO_INPUT_CAP
 const MIN_CARDS = 3
 const MAX_CARDS = 16
+
 function collapse(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
 }
+
 function cleanLine(line: string): string {
   return line
     .trim()
@@ -53,7 +61,9 @@ function cleanLine(line: string): string {
     .replace(/\*\*/g, '')
     .trim()
 }
+
 const TERM_PATTERNS = [/^(.{2,80}?):\s+(.{4,})$/, /^(.{2,80}?)\s+[–—]\s+(.{4,})$/, /^(.{2,80}?)\s+-\s+(.{4,})$/]
+
 function splitTerm(line: string): { front: string; back: string } | null {
   for (const pattern of TERM_PATTERNS) {
     const match = line.match(pattern)
@@ -66,19 +76,24 @@ function splitTerm(line: string): { front: string; back: string } | null {
   }
   return null
 }
+
 function looksLikeQuestion(line: string): boolean {
   return /\?\s*$/.test(line) || /^(?:q|question|pregunta)\s*[:.)-]/i.test(line)
 }
+
 function stripQuestionLabel(line: string): string {
   return collapse(line.replace(/^(?:q|question|pregunta)\s*[:.)-]\s*/i, ''))
 }
+
 function stripAnswerLabel(line: string): string {
   return collapse(line.replace(/^(?:a|answer|respuesta)\s*[:.)-]\s*/i, ''))
 }
+
 const DEFINITIONS: Array<{ pattern: RegExp; language: Locale }> = [
   { pattern: /^(.{2,70}?)\s+(is|are|means|was|were)\s+(.{8,})$/i, language: 'en' },
   { pattern: /^(.{2,80}?)\s+(es|son|significa|fue|fueron)\s+(.{8,})$/i, language: 'es' },
 ]
+
 function definitional(sentence: string): { front: string; back: string } | null {
   const clean = collapse(sentence).replace(/[.]+$/, '')
   for (const entry of DEFINITIONS) {
@@ -97,6 +112,7 @@ function definitional(sentence: string): { front: string; back: string } | null 
   }
   return null
 }
+
 function cloze(sentence: string, language: Locale): GeneratedCard | null {
   const clean = collapse(sentence)
   const words = clean.split(' ')
@@ -111,6 +127,7 @@ function cloze(sentence: string, language: Locale): GeneratedCard | null {
       : `Fill in the blank: ${promptWords.join(' ')}`
   return { front, back: span, explanation: clean }
 }
+
 function meaningfulExplanation(front: string, back: string, explanation: string, language: Locale): string {
   const clean = collapse(explanation)
   const echo = `${front}: ${back}`.toLowerCase()
@@ -124,6 +141,7 @@ function meaningfulExplanation(front: string, back: string, explanation: string,
     ? `${back} La idea sale del texto de origen.`
     : `${back} This comes from the source text.`
 }
+
 function makeCard(front: string, back: string, explanation: string, language: Locale): GeneratedCard | null {
   const cleanFront = collapse(front)
   const cleanBack = collapse(back)
@@ -135,7 +153,9 @@ function makeCard(front: string, back: string, explanation: string, language: Lo
     explanation: meaningfulExplanation(cleanFront, cleanBack, explanation, language).slice(0, 500),
   }
 }
+
 const STRUCTURAL = /^(?:chapter|cap[ií]tulo|section|secci[oó]n|unit|unidad|part|parte)\s+\d+\b/i
+
 export function cleanSourceText(raw: string): string {
   let text = raw.replace(/\r\n/g, '\n').replace(/\u00ad/g, '')
   text = text.replace(/([A-Za-zÁÉÍÓÚÜÑáéíóúüñ])-\n\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ])/g, '$1$2')
@@ -160,6 +180,7 @@ export function cleanSourceText(raw: string): string {
   })
   return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
+
 export function sampleRegions(text: string): string[] {
   if (text.length <= 9_000) return [text]
   const size = Math.min(8_000, Math.max(2_000, Math.floor(text.length / 5)))
@@ -173,7 +194,9 @@ export function sampleRegions(text: string): string[] {
   }
   return slices
 }
+
 const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre'
+
 function sentencesOf(text: string): string[] {
   return text
     .replace(/\n+/g, ' ')
@@ -181,6 +204,7 @@ function sentencesOf(text: string): string[] {
     .map((sentence) => collapse(sentence))
     .filter((sentence) => sentence.length >= 16 && sentence.length <= 420)
 }
+
 function extractKnowledgeCards(text: string, language: Locale): GeneratedCard[] {
   const cards: GeneratedCard[] = []
   for (const sentence of sentencesOf(text)) {
@@ -194,6 +218,7 @@ function extractKnowledgeCards(text: string, language: Locale): GeneratedCard[] 
       const card = after.length >= 8 ? makeCard(language === 'es' ? `¿Qué establece ${lawName}?` : `What did ${lawName.replace(/^The\s+/i, 'the ')} do?`, after.replace(/[.]+$/, ''), sentence, language) : null
       if (card) cards.push(card)
     }
+
     const dated = sentence.match(new RegExp(`^(.{6,120}?)\\s+(?:was|were|is|are|fue|fueron|es|son)\\s+(.{2,80}?)\\s+(?:in|on|en|el)\\s+((?:${MONTHS})\\s+\\d{1,2},?\\s+)?(\\d{3,4})\\b`, 'i'))
     if (dated) {
       const subject = collapse(dated[1]).replace(/^(?:the|a|an|el|la|los|las)\s+/i, '')
@@ -203,6 +228,7 @@ function extractKnowledgeCards(text: string, language: Locale): GeneratedCard[] 
       const card = makeCard(front, when, sentence, language)
       if (card) cards.push(card)
     }
+
     const process = sentence.match(/^(.{3,80}?)\s+(?:is the process|es el proceso)\s+(?:by which|of|that|mediante el cual|por el cual|de)\s+(.{8,220})$/i)
     if (process) {
       const name = collapse(process[1]).replace(/^(?:the|el|la)\s+/i, '')
@@ -213,6 +239,7 @@ function extractKnowledgeCards(text: string, language: Locale): GeneratedCard[] 
   }
   return cards
 }
+
 function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; inferredTitle: string } {
   const blocks = text
     .replace(/\r\n/g, '\n')
@@ -224,6 +251,7 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
   const cards: GeneratedCard[] = []
   const leftovers: string[] = []
   let inferredTitle = ''
+
   for (const block of blocks) {
     const rawLines = block.split('\n').map(cleanLine).filter(Boolean)
     if (rawLines.length === 0) continue
@@ -232,6 +260,7 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
       if (!inferredTitle) inferredTitle = title
       continue
     }
+
     const lines = rawLines.map((line) => line.replace(/^#{1,3}\s+/, ''))
     const termMatches = lines.map((line) => splitTerm(line))
     if (termMatches.every((match) => match !== null)) {
@@ -241,12 +270,14 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
       })
       continue
     }
+
     if (lines.length >= 2 && looksLikeQuestion(lines[0])) {
       const card = makeCard(stripQuestionLabel(lines[0]), stripAnswerLabel(lines.slice(1).join(' ')), block, language)
       if (card) cards.push(card)
       else leftovers.push(block)
       continue
     }
+
     if (lines.length === 1) {
       const defined = definitional(lines[0])
       const card = defined ? makeCard(defined.front, defined.back, lines[0], language) : null
@@ -255,6 +286,7 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
         continue
       }
     }
+
     if (lines.length >= 2 && lines[0].length <= 80 && !/[.?]$/.test(lines[0]) && !looksLikeQuestion(lines[0])) {
       const card = makeCard(lines[0], lines.slice(1).join(' '), block, language)
       if (card) {
@@ -262,8 +294,10 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
         continue
       }
     }
+
     leftovers.push(block)
   }
+
   if (cards.length < 4) {
     for (const block of leftovers) {
       const sentences = collapse(block)
@@ -279,6 +313,7 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
       if (cards.length >= 8) break
     }
   }
+
   const seen = new Set<string>()
   const unique: GeneratedCard[] = []
   for (const card of cards) {
@@ -290,9 +325,11 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
   }
   return { cards: unique, inferredTitle }
 }
+
 function fallbackTitle(language: Locale): string {
   return language === 'es' ? 'Mazo de estudio' : 'Study deck'
 }
+
 function describe(source: SourceType, count: number, language: Locale): string {
   if (language === 'es') {
     if (source === 'pdf') return `${count} tarjetas extraídas de tu PDF.`
@@ -305,6 +342,7 @@ function describe(source: SourceType, count: number, language: Locale): string {
   if (source === 'youtube') return `${count} cards from the video captions.`
   return `${count} cards extracted from your notes.`
 }
+
 export function generateFromText(
   text: string,
   options: { language: Locale; title?: string; cert?: string },
@@ -322,9 +360,10 @@ export function generateFromText(
   const cards = interleaveCards(groups, MAX_CARDS)
   if (cards.length < MIN_CARDS) return { ok: false, error: 'too_short' }
   const title = collapse(options.title || inferredTitle || fallbackTitle(options.language)).slice(0, 80)
-  const pack = buildStudyPack({ text: cleaned, language: options.language, title, cards, cert: normalizeCert(options.cert) || undefined })
+  const pack = buildStudyPack({ text: cleaned, language: options.language, title, cards })
   return { ok: true, title, cards, examQuestions: pack.examQuestions, studyGuide: pack.studyGuide }
 }
+
 export interface LlmDraft {
   title: string
   description?: string
@@ -332,30 +371,25 @@ export interface LlmDraft {
   examQuestions?: ExamQuestion[]
   studyGuide?: StudyGuide | null
 }
-function tagExam(questions: ExamQuestion[], cert: string, language: Locale): ExamQuestion[] {
-  if (!cert) return questions
-  return questions.map((question, index) => ({
-    ...question,
-    topic: mapTopicToDomain(cert, `${question.topic} ${question.prompt} ${question.explanation}`, index, language) || question.topic,
-  }))
-}
+
 function withPack(
   base: Omit<GenerateSuccess, 'examQuestions' | 'studyGuide'>,
   text: string,
-  model: LlmDraft | null | undefined,
-  cert: string,
+  model?: LlmDraft | null,
 ): GenerateSuccess {
-  const local = buildStudyPack({ text, language: base.language, title: base.title, cards: base.cards, cert: cert || undefined })
+  const local = buildStudyPack({ text, language: base.language, title: base.title, cards: base.cards })
   return {
     ...base,
-    examQuestions: tagExam(preferExam(model?.examQuestions, local.examQuestions), cert, base.language),
+    examQuestions: preferExam(model?.examQuestions, local.examQuestions),
     studyGuide: preferGuide(model?.studyGuide, local.studyGuide),
   }
 }
+
 export interface GenerateTools {
   resolveTitle?: (url: string) => Promise<string | null>
-  completeWithLlm?: (input: { text: string; language: Locale; title?: string; cert?: string }) => Promise<LlmDraft | null>
+  completeWithLlm?: (input: { text: string; language: Locale; title?: string }) => Promise<LlmDraft | null>
 }
+
 export async function buildGeneration(input: GenerateInput, tools: GenerateTools = {}): Promise<GenerateResult> {
   if (!input || (input.language !== 'en' && input.language !== 'es')) return { ok: false, error: 'invalid' }
   const language = input.language
@@ -363,6 +397,7 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   if (sourceType !== 'notes' && sourceType !== 'pdf' && sourceType !== 'txt' && sourceType !== 'youtube') {
     return { ok: false, error: 'invalid' }
   }
+
   let text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n') : ''
   let truncated = false
   if (text.length > MAX_CHARS) {
@@ -371,58 +406,50 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   }
   const requestedTitle = typeof input.title === 'string' ? input.title : ''
   const sourceLabel = sourceType === 'pdf' ? 'PDF' : sourceType === 'txt' ? 'TXT' : ''
-  const cert = normalizeCert(input.cert)
-  const fromLocalOrModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
-    const model = tools.completeWithLlm
-      ? await tools.completeWithLlm({ text, language, title: requestedTitle || titleHint, cert: cert || undefined })
-      : null
-    if (model && model.cards.length >= MIN_CARDS) {
-      return withPack(
-        {
-          ok: true,
-          demo: false,
-          fallback: false,
-          truncated,
-          title: collapse(requestedTitle || model.title || titleHint || fallbackTitle(language)).slice(0, 80),
-          description: model.description || describe(sourceType, model.cards.length, language),
-          cards: model.cards.slice(0, MAX_CARDS),
-          sourceLabel: label,
-          language,
-          sourceType,
-        },
-        text,
-        model,
-        cert,
-      )
+
+  const fromModel = async (titleHint: string, label: string): Promise<GenerateResult> => {
+    let model: LlmDraft | null = null
+    try {
+      model = tools.completeWithLlm
+        ? await tools.completeWithLlm({ text, language, title: requestedTitle || titleHint })
+        : null
+    } catch (error) {
+      console.error('AI generation failed:', error)
+      return { ok: false, error: 'ai_failed' }
     }
-    const local = generateFromText(text, { language, title: requestedTitle || titleHint, cert: cert || undefined })
-    if (!local.ok) return local
+
+    if (!model || model.cards.length < MIN_CARDS) {
+      console.error('AI returned no usable cards:', model ? model.cards.length : 'no result')
+      return { ok: false, error: 'ai_failed' }
+    }
+
     return withPack(
       {
         ok: true,
         demo: false,
-        fallback: true,
+        fallback: false,
         truncated,
-        title: local.title,
-        description: describe(sourceType, local.cards.length, language),
-        cards: local.cards,
+        title: collapse(requestedTitle || model.title || titleHint || fallbackTitle(language)).slice(0, 80),
+        description: model.description || describe(sourceType, model.cards.length, language),
+        cards: model.cards.slice(0, MAX_CARDS),
         sourceLabel: label,
         language,
         sourceType,
       },
       text,
-      null,
-      cert,
+      model,
     )
   }
+
   if (sourceType === 'youtube') {
     const video = parseYoutubeUrl(typeof input.youtubeUrl === 'string' ? input.youtubeUrl : '')
     if (!video) return { ok: false, error: 'bad_url' }
     if (!text.trim()) return { ok: false, error: 'captions' }
     const resolved = tools.resolveTitle ? await tools.resolveTitle(video.url) : null
     const videoTitle = collapse(requestedTitle || resolved || (language === 'es' ? 'Clase de YouTube' : 'YouTube lecture')).slice(0, 80)
-    return fromLocalOrModel(videoTitle, video.url)
+    return fromModel(videoTitle, video.url)
   }
+
   if (!text.trim()) return { ok: false, error: 'empty' }
-  return fromLocalOrModel(requestedTitle, sourceLabel)
+  return fromModel(requestedTitle, sourceLabel)
 }
