@@ -109,7 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    setReady(false)
+    if (loadId === 0) setReady(false)
     setError(false)
     void (async () => {
       try {
@@ -137,6 +137,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setReady(true)
           return
         }
+        if (loadId > 0) {
+          setReady(true)
+          setError(false)
+          return
+        }
         const [{ repo, mode: storageMode }, nextSession] = await Promise.all([
           createRepository(),
           createAuthAdapter()
@@ -153,8 +158,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setReady(true)
       } catch {
         if (!cancelled) {
-          setError(true)
-          setReady(false)
+          if (loadId > 0) {
+            setReady(true)
+            setError(false)
+          } else {
+            setError(true)
+            setReady(false)
+          }
         }
       }
     })()

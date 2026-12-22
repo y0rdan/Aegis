@@ -8,6 +8,7 @@ import { priceCards } from '../lib/pricing'
 import { countDue } from '../lib/stats'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
+import { fetchMe } from '../lib/accountApi'
 import type { Deck } from '../types'
 
 const freeFeatures = ['freeFeature1', 'freeFeature2', 'freeFeature3', 'freeFeature4'] as const
@@ -21,13 +22,37 @@ function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | 
 
 export function Dashboard() {
   const app = useApp()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const checkout = params.get('checkout')
   useEffect(() => {
     if (checkout !== 'success') return
-    const timers = [500, 1_500, 3_500].map((delay) => window.setTimeout(() => app.reload(), delay))
-    return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [checkout])
+    if (app.plan === 'pro') {
+      setParams((current) => {
+        const next = new URLSearchParams(current)
+        next.delete('checkout')
+        return next
+      }, { replace: true })
+      return
+    }
+    let attempts = 0
+    const interval = window.setInterval(() => {
+      attempts += 1
+      void fetchMe().then((account) => {
+        if (account?.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(account.planStatus)) {
+          window.clearInterval(interval)
+          app.reload()
+          setParams((current) => {
+            const next = new URLSearchParams(current)
+            next.delete('checkout')
+            return next
+          }, { replace: true })
+        } else if (attempts >= 10) {
+          window.clearInterval(interval)
+        }
+      })
+    }, 1_500)
+    return () => window.clearInterval(interval)
+  }, [checkout, app.plan])
   const today = todayISO()
   const due = countDue(app.decks, today)
   const streak = visibleStreak(app.progress, today)
