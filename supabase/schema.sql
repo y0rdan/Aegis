@@ -1,4 +1,4 @@
--- Aetheryx study decks. Run this in the Supabase SQL editor.
+-- Aeigis Academy study decks. Run this in the Supabase SQL editor.
 -- The app talks to profiles, decks, cards, and quiz_attempts.
 -- reviews, usage_events, subscriptions, and stripe_events are the
 -- billing and audit tables. Row level security is on for every public

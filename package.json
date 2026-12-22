@@ -1,5 +1,5 @@
 {
-  "name": "aetheryx",
+  "name": "aeigis-academy",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,7 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "worker:dev": "wrangler dev",
-    "worker:check": "wrangler deploy --dry-run --outdir /tmp/aetheryx-worker"
+    "worker:check": "wrangler deploy --dry-run --outdir /tmp/aeigis-academy-worker"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",

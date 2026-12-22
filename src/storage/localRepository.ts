@@ -4,7 +4,7 @@ import { assertCanAdd } from '../lib/limits'
 import type { Card, Deck, Progress, QuizAttempt, Settings, Snapshot } from '../types'
 import type { StudyRepository } from './types'
 
-const KEY = 'aetheryx.snapshot.v1'
+const KEY = 'aeigis-academy.snapshot.v1'
 
 export function peekLocalSnapshot(): Snapshot | null {
   try {

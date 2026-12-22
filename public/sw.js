@@ -1,4 +1,4 @@
-const CACHE = 'aetheryx-shell-v1'
+const CACHE = 'aeigis-academy-shell-v1'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

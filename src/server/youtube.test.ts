@@ -53,7 +53,7 @@ describe('YouTube transcript endpoint', () => {
       )
     })
     const response = await handleApi(
-      new Request('http://aetheryx.test/api/youtube/transcript', {
+      new Request('http://aeigis-academy.test/api/youtube/transcript', {
         method: 'POST',
         body: JSON.stringify({ url: `https://youtu.be/${videoId}?si=abc`, language: 'es' }),
       }),
@@ -74,7 +74,7 @@ describe('YouTube transcript endpoint', () => {
   it('rejects off-host URLs and ignores caption tracks that leave YouTube', async () => {
     const evil = vi.fn(async () => new Response('nope', { status: 200 }))
     const rejected = await handleApi(
-      new Request('http://aetheryx.test/api/youtube/transcript', {
+      new Request('http://aeigis-academy.test/api/youtube/transcript', {
         method: 'POST',
         body: JSON.stringify({ url: 'https://evil.example/watch?v=abcdefghijk' }),
       }),
@@ -146,7 +146,7 @@ describe('YouTube transcript endpoint', () => {
     const store = new MemoryStore()
     const call = () =>
       handleApi(
-        new Request('http://aetheryx.test/api/youtube/transcript', {
+        new Request('http://aeigis-academy.test/api/youtube/transcript', {
           method: 'POST',
           headers: { 'cf-connecting-ip': '203.0.113.8' },
           body: JSON.stringify({ url: watch }),
