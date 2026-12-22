@@ -35,8 +35,8 @@ async function sendResetEmail(
   to: string,
   link: string,
 ): Promise<boolean> {
-  const subject = 'Reset your Aegis password'
-  const text = `Reset your Aegis password: ${link}\n\nThis link expires in one hour. If you did not ask for it, you can ignore this email.`
+  const subject = 'Reset your Aetheryx password'
+  const text = `Reset your Aetheryx password: ${link}\n\nThis link expires in one hour. If you did not ask for it, you can ignore this email.`
   if (env.RESEND_API_KEY?.trim()) {
     const response = await fetchImpl('https://api.resend.com/emails', {
       method: 'POST',
@@ -45,7 +45,7 @@ async function sendResetEmail(
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        from: env.EMAIL_FROM?.trim() || 'Aegis <noreply@aegis.study>',
+        from: env.EMAIL_FROM?.trim() || 'Aetheryx <noreply@aetheryx.study>',
         to: [to],
         subject,
         text,
@@ -212,9 +212,9 @@ export async function handleAuthRoutes(
           }
         }
         if (!sent && !isProduction(env)) {
-          log(`[aegis] password reset token for ${email} (dev/test, no email provider): ${token}`)
+          log(`[aetheryx] password reset token for ${email} (dev/test, no email provider): ${token}`)
         } else if (!sent) {
-          log('[aegis] password reset requested but no email provider is configured')
+          log('[aetheryx] password reset requested but no email provider is configured')
         }
       }
     }

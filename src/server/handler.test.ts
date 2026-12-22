@@ -3,7 +3,7 @@ import { SAMPLE_NOTES_EN } from '../data/samples'
 import { handleApi } from './handler'
 
 const notesRequest = () =>
-  new Request('http://aegis.test/api/generate', {
+  new Request('http://aetheryx.test/api/generate', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ sourceType: 'notes', language: 'en', text: SAMPLE_NOTES_EN, title: 'Synapses' }),
@@ -60,7 +60,7 @@ describe('generate API', () => {
   it('does not build cards when a YouTube link has no captions', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://aegis.test/api/generate', {
+      new Request('http://aetheryx.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({
           sourceType: 'youtube',
@@ -81,7 +81,7 @@ describe('generate API', () => {
   it('keeps checkout as a placeholder even if a Stripe key is present', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://aegis.test/api/checkout', {
+      new Request('http://aetheryx.test/api/checkout', {
         method: 'POST',
         body: JSON.stringify({ priceId: 'semester' }),
       }),
@@ -107,7 +107,7 @@ describe('generate API', () => {
   it('caps free input at 20,000 characters and ignores a client plan claim', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://aegis.test/api/generate', {
+      new Request('http://aetheryx.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), plan: 'pro' }),
       }),
@@ -143,7 +143,7 @@ describe('generate API', () => {
       )
     })
     const response = await handleApi(
-      new Request('http://aegis.test/api/generate', {
+      new Request('http://aetheryx.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), title: 'Long' }),
       }),
@@ -157,7 +157,7 @@ describe('generate API', () => {
   it('refuses to fetch a YouTube host outside the allowlist', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
-      new Request('http://aegis.test/api/generate', {
+      new Request('http://aetheryx.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({
           sourceType: 'youtube',
@@ -180,7 +180,7 @@ describe('generate API', () => {
       return new Response(JSON.stringify({ title: 'Photosynthesis basics' }), { status: 200 })
     })
     const response = await handleApi(
-      new Request('http://aegis.test/api/generate', {
+      new Request('http://aetheryx.test/api/generate', {
         method: 'POST',
         body: JSON.stringify({
           sourceType: 'youtube',
@@ -211,7 +211,7 @@ describe('stripe webhook', () => {
 
   it('returns 400 when the signature is missing or invalid', async () => {
     const missing = await handleApi(
-      new Request('http://aegis.test/api/stripe/webhook', { method: 'POST', body: payload }),
+      new Request('http://aetheryx.test/api/stripe/webhook', { method: 'POST', body: payload }),
       { STRIPE_WEBHOOK_SECRET: secret },
       { now: () => now },
     )
@@ -219,7 +219,7 @@ describe('stripe webhook', () => {
 
     const header = await stripeHeader('other-secret', payload, now / 1000)
     const invalid = await handleApi(
-      new Request('http://aegis.test/api/stripe/webhook', {
+      new Request('http://aetheryx.test/api/stripe/webhook', {
         method: 'POST',
         headers: { 'stripe-signature': header },
         body: payload,
@@ -235,7 +235,7 @@ describe('stripe webhook', () => {
     const seen = new Set<string>()
     const header = await stripeHeader(secret, payload, now / 1000)
     const request = () =>
-      new Request('http://aegis.test/api/stripe/webhook', {
+      new Request('http://aetheryx.test/api/stripe/webhook', {
         method: 'POST',
         headers: { 'stripe-signature': header },
         body: payload,
@@ -261,7 +261,7 @@ describe('stripe webhook', () => {
     const env = { STRIPE_WEBHOOK_SECRET: secret, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-role' }
     const call = () =>
       handleApi(
-        new Request('http://aegis.test/api/stripe/webhook', {
+        new Request('http://aetheryx.test/api/stripe/webhook', {
           method: 'POST',
           headers: { 'stripe-signature': header },
           body: payload,

@@ -76,7 +76,7 @@ function mount(middlewares: Connect.Server) {
 
 export function apiDevPlugin(): Plugin {
   return {
-    name: 'aegis-api',
+    name: 'aetheryx-api',
     configureServer(server) {
       mount(server.middlewares)
     },

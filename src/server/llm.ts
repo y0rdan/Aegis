@@ -445,8 +445,8 @@ ${input.text}`,
     }
 
     if (url.includes('openrouter.ai')) {
-      headers['http-referer'] = 'https://aegis.yordan-borges.workers.dev'
-      headers['x-title'] = 'Aegis'
+      headers['http-referer'] = 'https://aetheryx.yordan-borges.workers.dev'
+      headers['x-title'] = 'Aetheryx'
     }
 
     const response = await fetchImpl(url, {

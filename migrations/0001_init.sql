@@ -1,6 +1,6 @@
--- Aegis account, certification decks, exam simulator, and billing.
+-- Aetheryx account, certification decks, exam simulator, and billing.
 -- One migration so a fresh D1 database gets the full schema:
---   npx wrangler d1 migrations apply aegis-db --remote
+--   npx wrangler d1 migrations apply aetheryx-db --remote
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
