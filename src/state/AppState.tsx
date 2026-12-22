@@ -342,7 +342,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await repo.replaceAll(fresh)
   }
 
-  const settingsPlan = snapshot?.settings.plan ?? 'free'
   const accountPro = session.mode === 'account' && session.plan === 'pro'
   const plan: Plan = accountPro ? 'pro' : 'free'
 
