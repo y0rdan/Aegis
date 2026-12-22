@@ -137,6 +137,21 @@ describe('YouTube transcript endpoint', () => {
     if (!xml.ok) return
     expect(xml.text).toMatch(/mitochondrion produces ATP/)
 
+    const directOnly = vi.fn(async (url: RequestInfo | URL) => {
+      const href = String(url)
+      if (href.includes('/watch')) return new Response(playerHtml(JSON.stringify({ videoDetails: { title: 'Direct track' }, playabilityStatus: { status: 'OK' } })), { status: 200 })
+      if (href.includes('/youtubei/')) return new Response(JSON.stringify({ playabilityStatus: { status: 'OK' } }), { status: 200 })
+      if (href.includes('/api/timedtext')) {
+        return new Response(JSON.stringify({
+          events: [{ segs: [{ utf8: 'Direct captions explain how cellular respiration produces usable energy.' }] }],
+        }), { status: 200 })
+      }
+      return new Response('not found', { status: 404 })
+    })
+    const direct = await fetchYoutubeTranscript(watch, { fetchImpl: directOnly })
+    expect(direct.ok).toBe(true)
+    if (direct.ok) expect(direct.text).toMatch(/cellular respiration/)
+
     const empty = vi.fn(async () => new Response(playerHtml(JSON.stringify({ videoDetails: { title: 'No words' }, playabilityStatus: { status: 'OK' } })), { status: 200 }))
     expect(await fetchYoutubeTranscript(watch, { fetchImpl: empty })).toEqual({ ok: false, error: 'no_captions' })
   })
