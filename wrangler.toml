@@ -19,7 +19,7 @@ run_worker_first = true
 APP_ENV = "production"
 APP_URL = "https://aegis-academy.yordan-borges.workers.dev"
 DISABLE_GENERATION = "false"
-ENABLE_PREVIEW_PRO_TOGGLE = "false"
+ENABLE_PREVIEW_PRO_TOGGLE = "true"
 LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 LLM_MODEL = "deepseek/deepseek-v4.1-flash"
 
