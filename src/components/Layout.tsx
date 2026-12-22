@@ -32,6 +32,7 @@ function Icon({ name }: { name: ItemId | 'menu' | 'close' }) {
 }
 
 function pageKey(pathname: string): MessageKey {
+  if (pathname.startsWith('/profile')) return 'navProfile'
   if (pathname.startsWith('/create')) return 'navCreate'
   if (pathname === '/exam' || pathname.endsWith('/exam')) return 'navExam'
   if (pathname === '/guide' || pathname.endsWith('/guide')) return 'navGuide'
@@ -191,9 +192,15 @@ export function Layout() {
               </button>
             ))}
           </div>
-          <button type="button" className="btn btn-secondary w-full" onClick={() => app.openAuth(app.session.mode === 'account' ? 'account' : 'signin')}>
-            {collapsed ? <span className="sr-only">{t(app.locale, 'navAccount')}</span> : t(app.locale, app.session.mode === 'account' ? 'account' : 'signIn')}
-          </button>
+          {app.session.mode === 'account' ? (
+            <NavLink to="/profile" className="btn btn-secondary w-full">
+              {collapsed ? <span className="sr-only">{t(app.locale, 'navProfile')}</span> : t(app.locale, 'navProfile')}
+            </NavLink>
+          ) : (
+            <button type="button" className="btn btn-secondary w-full" onClick={() => app.openAuth('signin')}>
+              {collapsed ? <span className="sr-only">{t(app.locale, 'navAccount')}</span> : t(app.locale, 'signIn')}
+            </button>
+          )}
           {!collapsed && app.plan !== 'pro' ? (
             <button type="button" className="btn btn-ink w-full" onClick={() => app.openUpgrade()}>
               {t(app.locale, 'pro')}
@@ -255,9 +262,15 @@ export function Layout() {
                 <nav aria-label={t(app.locale, 'navLabel')}>{menu(false)}</nav>
                 <div className="mt-4 space-y-2 border-t border-line pt-4">
                   <p className="px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'accountSection')}</p>
-                  <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openAuth(app.session.mode === 'account' ? 'account' : 'signin') }}>
-                    {app.session.mode === 'account' ? t(app.locale, 'account') : t(app.locale, 'signIn')}
-                  </button>
+                  {app.session.mode === 'account' ? (
+                    <Link to="/profile" className="btn btn-secondary w-full" onClick={() => setMenuOpen(false)}>
+                      {t(app.locale, 'navProfile')}
+                    </Link>
+                  ) : (
+                    <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openAuth('signin') }}>
+                      {t(app.locale, 'signIn')}
+                    </button>
+                  )}
                   {app.plan !== 'pro' ? (
                     <>
                       <Link to="/#pricing" className="btn btn-secondary w-full" onClick={() => setMenuOpen(false)}>

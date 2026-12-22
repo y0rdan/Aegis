@@ -74,6 +74,45 @@ describe('account auth', () => {
     expect(await after.json()).toMatchObject({ user: null })
   })
 
+  it('updates account email and password with the current password', async () => {
+    const store = new MemoryStore()
+    const now = 1_700_000_000_000
+    const signup = await handleApi(
+      new Request('http://aegis-academy.test/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+      }),
+      {},
+      { store, now: () => now },
+    )
+    const cookie = cookiePair(signup)
+    const updated = await handleApi(
+      new Request('http://aegis-academy.test/api/account', {
+        method: 'PATCH',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          email: 'ada.updated@example.com',
+          password: 'new-aegis-pass-2',
+          currentPassword: 'aegis-academy-pass-1',
+        }),
+      }),
+      {},
+      { store, now: () => now },
+    )
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({ ok: true, user: { email: 'ada.updated@example.com' } })
+
+    const login = await handleApi(
+      new Request('http://aegis-academy.test/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'ada.updated@example.com', password: 'new-aegis-pass-2' }),
+      }),
+      {},
+      { store, now: () => now },
+    )
+    expect(login.status).toBe(200)
+  })
+
   it('logs a reset token without email config and accepts it once', async () => {
     const store = new MemoryStore()
     const logs: string[] = []
