@@ -96,6 +96,7 @@ export async function handleBillingRoutes(
       'metadata[user_id]': user.id,
       'line_items[0][price]': price,
       'line_items[0][quantity]': '1',
+      allow_promotion_codes: 'true',
       success_url: `${origin}/?checkout=success`,
       cancel_url: `${origin}/?checkout=cancel`,
       'subscription_data[metadata][user_id]': user.id,

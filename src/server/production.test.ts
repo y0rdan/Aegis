@@ -219,6 +219,41 @@ describe('billing', () => {
     expect(await response.json()).toMatchObject({ error: 'billing_disabled', message: 'Billing not yet enabled in this preview', charged: false })
   })
 
+  it('allows promotion codes in Stripe Checkout', async () => {
+    const store = new MemoryStore()
+    const now = 1_700_000_000_000
+    const signup = await handleApi(
+      new Request('http://aegis-academy.test/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+      }),
+      {},
+      { store, now: () => now },
+    )
+    let checkoutBody = ''
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'cus_123' }), { status: 200 }))
+      .mockImplementationOnce(async (_url: string, init?: RequestInit) => {
+        checkoutBody = String(init?.body ?? '')
+        return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/test' }), { status: 200 })
+      })
+    const response = await handleApi(
+      new Request('http://aegis-academy.test/api/billing/checkout', {
+        method: 'POST',
+        headers: { cookie: cookiePair(signup) },
+        body: JSON.stringify({ priceId: 'semester' }),
+      }),
+      {
+        STRIPE_SECRET_KEY: 'sk_test_placeholder',
+        STRIPE_PRICE_ID_PRO_SEMESTER: 'price_semester',
+      },
+      { store, fetchImpl, now: () => now },
+    )
+    expect(response.status).toBe(200)
+    expect(checkoutBody).toContain('allow_promotion_codes=true')
+  })
+
   it('upgrades the account through the legacy Stripe webhook route', async () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000
