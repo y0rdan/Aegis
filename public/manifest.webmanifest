@@ -1,6 +1,6 @@
 {
-  "name": "Aeigis Academy — Certification Readiness",
-  "short_name": "Aeigis Academy",
+  "name": "Aegis Academy — Certification Readiness",
+  "short_name": "Aegis Academy",
   "description": "Exam simulator, readiness score, study guide, and missed-question drills for cybersecurity certifications.",
   "start_url": "/",
   "scope": "/",
