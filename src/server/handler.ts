@@ -15,7 +15,6 @@ import {
 } from './guards'
 import { clientIp, csrfBlocked, json, sessionSecret } from './http'
 import { completeWithLlm, llmApiKey } from './llm'
-import { fetchYoutubeTranscript } from './youtube'
 import { readUser } from './session'
 import { createStore, type AppStore } from './store'
 
@@ -190,30 +189,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
   if (decks) return decks
 
   if (pathname === '/api/youtube/transcript' && request.method === 'POST') {
-    const windowMs = deps.limits?.windowMs ?? 10 * 60 * 1000
-    const generateLimit = deps.limits?.generate ?? 30
-    const ipHit = await store.hitRate(await rateBucket(env, 'yt', request), generateLimit, windowMs, now)
-    if (!ipHit.allowed) return json({ ok: false, error: 'rate_limited', retryAfterSec: ipHit.retryAfterSec }, 429)
-    if (user) {
-      const userHit = await store.hitRate(`yt:user:${user.id}`, generateLimit, windowMs, now)
-      if (!userHit.allowed) return json({ ok: false, error: 'rate_limited', retryAfterSec: userHit.retryAfterSec }, 429)
-    }
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return json({ ok: false, error: 'invalid_json' }, 400)
-    }
-    const record = body && typeof body === 'object' ? (body as { url?: unknown; language?: unknown }) : {}
-    const language = record.language === 'es' ? 'es' : 'en'
-    const url = typeof record.url === 'string' ? record.url : ''
-    if (url && !isAllowedYoutubeUrl(url)) return json({ ok: false, error: 'bad_url' }, 400)
-    const guest = await guestDaily(request, env, store, user, 'yt-guest', now)
-    if (guest) return guest
-    const result = await fetchYoutubeTranscript(url, { language, fetchImpl })
-    if (!result.ok && result.error === 'bad_url') return json(result, 400)
-    if (!result.ok) return json(result, 422)
-    return json(result)
+    return json({ ok: false, error: 'disabled' }, 503)
   }
 
   if (pathname === '/api/generate' && request.method === 'POST') {
@@ -237,10 +213,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       return json({ ok: false, error: 'invalid_json' }, 400)
     }
     if (!isGenerateInput(body)) return json({ ok: false, error: 'invalid' }, 400)
-    const youtubeUrl = typeof body.youtubeUrl === 'string' ? body.youtubeUrl : ''
-    if (body.sourceType === 'youtube' && youtubeUrl && !isAllowedYoutubeUrl(youtubeUrl)) {
-      return json({ ok: false, error: 'bad_url' }, 400)
-    }
+    if (body.sourceType === 'youtube') return json({ ok: false, error: 'disabled' }, 503)
     const plan = deps.resolvePlan
       ? await deps.resolvePlan(request)
       : user

@@ -397,6 +397,7 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
   if (sourceType !== 'notes' && sourceType !== 'pdf' && sourceType !== 'txt' && sourceType !== 'youtube') {
     return { ok: false, error: 'invalid' }
   }
+  if (sourceType === 'youtube') return { ok: false, error: 'disabled' }
 
   let text = typeof input.text === 'string' ? input.text.replace(/\r\n/g, '\n') : ''
   let truncated = false

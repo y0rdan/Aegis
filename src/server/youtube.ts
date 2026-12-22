@@ -4,6 +4,7 @@ import {
   normalizeTrackLanguage,
   parseJson3Transcript,
   parseXmlTranscript,
+  parseVttTranscript,
   cleanTranscript,
   readCaptionTracks,
   selectCaptionTrack,
@@ -157,6 +158,8 @@ async function fetchDirectTranscript(
   const candidates = [
     `https://www.youtube.com/api/timedtext?v=${encodeURIComponent(videoId)}&lang=${language}&fmt=json3`,
     `https://www.youtube.com/api/timedtext?v=${encodeURIComponent(videoId)}&lang=${language}&kind=asr&fmt=json3`,
+    `https://www.youtube.com/api/timedtext?v=${encodeURIComponent(videoId)}&lang=${language}&fmt=vtt`,
+    `https://www.youtube.com/api/timedtext?v=${encodeURIComponent(videoId)}&lang=${language}&kind=asr&fmt=vtt`,
     `https://www.youtube.com/api/timedtext?v=${encodeURIComponent(videoId)}&lang=${language}`,
     `https://www.youtube.com/api/timedtext?v=${encodeURIComponent(videoId)}&lang=${language === 'en' ? 'en-US' : 'es-419'}&fmt=json3`,
   ]
@@ -171,15 +174,18 @@ async function fetchDirectTranscript(
     if (response === 'timeout' || response === 'blocked' || !response.ok) continue
     const body = await readCapped(response, TRACK_CAP)
     const trimmed = body.trim()
-    let raw = trimmed.startsWith('{') || trimmed.startsWith('[')
-      ? (() => {
-          try {
-            return parseJson3Transcript(JSON.parse(trimmed) as unknown)
-          } catch {
-            return ''
-          }
-        })()
-      : parseXmlTranscript(body)
+    let raw = ''
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        raw = parseJson3Transcript(JSON.parse(trimmed) as unknown)
+      } catch {
+        raw = ''
+      }
+    } else if (/^WEBVTT\b/i.test(trimmed)) {
+      raw = parseVttTranscript(body)
+    } else {
+      raw = parseXmlTranscript(body)
+    }
     const cleaned = cleanTranscript(raw)
     if (cleaned.text.length >= 40) {
       return { ok: true, text: cleaned.text, language, truncated: cleaned.truncated }

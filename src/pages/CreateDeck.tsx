@@ -4,7 +4,7 @@ import { CertBadge, Field, fieldClass, primaryBtn, secondaryBtn } from '../compo
 import { CERTIFICATIONS, normalizeCert, officialDomains } from '../data/certs'
 import { SAMPLE_NOTES_EN, SAMPLE_NOTES_ES } from '../data/samples'
 import { t, type MessageKey } from '../i18n'
-import { fetchHealth, fetchYoutubeTranscript, generateDeck } from '../lib/clientApi'
+import { fetchHealth, generateDeck } from '../lib/clientApi'
 import { cx } from '../lib/cx'
 import { todayISO } from '../lib/dates'
 import { uid } from '../lib/ids'
@@ -16,7 +16,7 @@ import type { Deck, DeckSource, ExamQuestion, Locale, StudyGuide } from '../type
 import type { GenerateFailure, GenerateSuccess } from '../lib/generate'
 import { buildStudyPack } from '../lib/studyPack'
 
-type SourceTab = 'notes' | 'file' | 'youtube'
+type SourceTab = 'notes' | 'file'
 
 interface DraftCard {
   key: string
@@ -63,8 +63,6 @@ export function CreateDeck() {
   const [tab, setTab] = useState<SourceTab>('notes')
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
-  const [youtubeUrl, setYoutubeUrl] = useState('')
-  const [captions, setCaptions] = useState('')
   const [fileName, setFileName] = useState('')
   const [fileText, setFileText] = useState('')
   const [fileKind, setFileKind] = useState<'pdf' | 'txt'>('txt')
@@ -129,32 +127,14 @@ export function CreateDeck() {
       setError('certRequired')
       return
     }
-    const sourceType: DeckSource = tab === 'notes' ? 'notes' : tab === 'file' ? fileKind : 'youtube'
-    let text = tab === 'notes' ? notes : tab === 'file' ? fileText : captions
+    const sourceType: DeckSource = tab === 'notes' ? 'notes' : fileKind
+    let text = tab === 'notes' ? notes : fileText
     let nextTitle = title.trim()
-    if (tab === 'youtube' && !text.trim()) {
-      setFetchingCaptions(true)
-      const transcript = await fetchYoutubeTranscript(youtubeUrl, app.locale)
-      setFetchingCaptions(false)
-      if (!transcript.ok) {
-        setDraft(null)
-        if (transcript.error === 'sign_in_required') app.openAuth('signin')
-        setError(transcript.error === 'bad_url' ? 'errorUrl' : transcript.error === 'rate_limited' ? 'errorRate' : transcript.error === 'sign_in_required' ? 'signInForModel' : 'captionsMissing')
-        return
-      }
-      text = transcript.text
-      setCaptions(transcript.text)
-      if (!nextTitle && transcript.title) {
-        nextTitle = transcript.title
-        setTitle(transcript.title)
-      }
-    }
     setBusy(true)
     const result = await generateDeck(
       {
         sourceType,
         text,
-        youtubeUrl: tab === 'youtube' ? youtubeUrl : undefined,
         title: nextTitle || undefined,
         language: app.locale,
         cert,
@@ -266,7 +246,6 @@ export function CreateDeck() {
           [
             ['notes', 'tabNotes', 'tabNotesHint'],
             ['file', 'tabFile', 'tabFileHint'],
-            ['youtube', 'tabVideo', 'tabVideoHint'],
           ] as const
         ).map(([id, label, hint]) => (
           <button
@@ -370,28 +349,6 @@ export function CreateDeck() {
               </button>
             </p>
           ) : null}
-        </div>
-      ) : null}
-
-      {tab === 'youtube' ? (
-        <div className="space-y-4">
-          <Field label={t(app.locale, 'youtubeLabel')}>
-            <input
-              className={fieldClass}
-              inputMode="url"
-              placeholder={t(app.locale, 'youtubePlaceholder')}
-              value={youtubeUrl}
-              onChange={(event) => setYoutubeUrl(event.target.value)}
-            />
-          </Field>
-          <Field label={t(app.locale, 'captionsLabel')} hint={t(app.locale, 'tabVideoHint')}>
-            <textarea
-              className={cx(fieldClass, 'min-h-36 resize-y')}
-              placeholder={t(app.locale, 'captionsPlaceholder')}
-              value={captions}
-              onChange={(event) => setCaptions(event.target.value)}
-            />
-          </Field>
         </div>
       ) : null}
 
