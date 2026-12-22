@@ -25,13 +25,10 @@ export interface ApiDeps {
   fetchImpl?: typeof fetch
   now?: () => number
   resolvePlan?: (request: Request) => Promise<'free' | 'pro'>
-  claimStripeEvent?: (id: string, type: string) => Promise<'new' | 'duplicate'>
   store?: AppStore
   limits?: AuthLimits & { generate?: number }
   log?: (message: string) => void
 }
-
-const seenStripeEvents = new Set<string>()
 
 function oembedUrl(canonicalWatchUrl: string): string | null {
   let watch: URL
@@ -73,34 +70,6 @@ function isGenerateInput(value: unknown): value is GenerateInput {
     record.sourceType === 'txt' ||
     record.sourceType === 'youtube'
   return sourceOk && (record.language === 'en' || record.language === 'es')
-}
-
-async function claimStripeEvent(
-  env: ApiEnv,
-  fetchImpl: typeof fetch,
-  id: string,
-  type: string,
-): Promise<'new' | 'duplicate'> {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
-    if (seenStripeEvents.has(id)) return 'duplicate'
-    seenStripeEvents.add(id)
-    return 'new'
-  }
-  const root = env.SUPABASE_URL.replace(/\/$/, '')
-  const response = await fetchImpl(`${root}/rest/v1/stripe_events?on_conflict=id`, {
-    method: 'POST',
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-      'content-type': 'application/json',
-      prefer: 'resolution=ignore-duplicates,return=representation',
-    },
-    body: JSON.stringify({ id, event_type: type }),
-  })
-  if (response.status === 409) return 'duplicate'
-  if (!response.ok) throw new Error('stripe_events')
-  const rows = (await response.json()) as unknown
-  return Array.isArray(rows) && rows.length === 0 ? 'duplicate' : 'new'
 }
 
 async function readPriceId(request: Request): Promise<PriceId> {

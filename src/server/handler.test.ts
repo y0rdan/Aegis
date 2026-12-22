@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SAMPLE_NOTES_EN } from '../data/samples'
 import { handleApi } from './handler'
+import { MemoryStore } from './store'
 
 const notesRequest = () =>
   new Request('http://aegis-academy.test/api/generate', {
@@ -232,7 +233,7 @@ describe('stripe webhook', () => {
   })
 
   it('accepts a signed event once and treats a repeat as a duplicate', async () => {
-    const seen = new Set<string>()
+    const store = new MemoryStore()
     const header = await stripeHeader(secret, payload, now / 1000)
     const request = () =>
       new Request('http://aegis-academy.test/api/stripe/webhook', {
@@ -240,42 +241,11 @@ describe('stripe webhook', () => {
         headers: { 'stripe-signature': header },
         body: payload,
       })
-    const claimStripeEvent = async (id: string) => {
-      if (seen.has(id)) return 'duplicate' as const
-      seen.add(id)
-      return 'new' as const
-    }
-    const first = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, claimStripeEvent })
-    const second = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, claimStripeEvent })
+    const first = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, store })
+    const second = await handleApi(request(), { STRIPE_WEBHOOK_SECRET: secret }, { now: () => now, store })
     expect(first.status).toBe(200)
     expect(await first.json()).toMatchObject({ ok: true, duplicate: false, charged: false })
     expect(await second.json()).toMatchObject({ ok: true, duplicate: true, charged: false })
   })
 
-  it('records the event id in stripe_events and ignores a duplicate insert', async () => {
-    const header = await stripeHeader(secret, payload, now / 1000)
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 'evt_test_1' }]), { status: 201 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 201 }))
-    const env = { STRIPE_WEBHOOK_SECRET: secret, SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-role' }
-    const call = () =>
-      handleApi(
-        new Request('http://aegis-academy.test/api/stripe/webhook', {
-          method: 'POST',
-          headers: { 'stripe-signature': header },
-          body: payload,
-        }),
-        env,
-        { now: () => now, fetchImpl },
-      )
-    const first = await call()
-    const second = await call()
-    expect(await first.json()).toMatchObject({ duplicate: false, charged: false })
-    expect(await second.json()).toMatchObject({ duplicate: true, charged: false })
-    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('https://example.supabase.co/rest/v1/stripe_events?on_conflict=id')
-    expect(new Headers(init.headers).get('authorization')).toBe('Bearer service-role')
-    expect(JSON.parse(String(init.body))).toEqual({ id: 'evt_test_1', event_type: 'checkout.session.completed' })
-  })
 })
