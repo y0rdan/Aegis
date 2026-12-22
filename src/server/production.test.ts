@@ -219,6 +219,42 @@ describe('billing', () => {
     expect(await response.json()).toMatchObject({ error: 'billing_disabled', message: 'Billing not yet enabled in this preview', charged: false })
   })
 
+  it('upgrades the account through the legacy Stripe webhook route', async () => {
+    const store = new MemoryStore()
+    const now = 1_700_000_000_000
+    const signup = await handleApi(
+      new Request('http://aegis-academy.test/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'ada@example.com', password: 'aegis-academy-pass-1' }),
+      }),
+      {},
+      { store, now: () => now },
+    )
+    const me = (await signup.json()) as { user: { id: string } }
+    const payload = JSON.stringify({
+      id: 'evt_legacy_pro',
+      type: 'checkout.session.completed',
+      data: { object: { client_reference_id: me.user.id, customer: 'cus_legacy', subscription: 'sub_legacy' } },
+    })
+    const header = await stripeHeader('whsec_liveish', payload, now / 1000)
+    const webhook = await handleApi(
+      new Request('http://aegis-academy.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': header },
+        body: payload,
+      }),
+      { STRIPE_WEBHOOK_SECRET: 'whsec_liveish' },
+      { store, now: () => now },
+    )
+    expect(await webhook.json()).toMatchObject({ ok: true, duplicate: false })
+    const session = await handleApi(
+      new Request('http://aegis-academy.test/api/auth/me', { headers: { cookie: cookiePair(signup) } }),
+      {},
+      { store, now: () => now },
+    )
+    expect(await session.json()).toMatchObject({ user: { plan: 'pro', planStatus: 'active' } })
+  })
+
   it('verifies the webhook and upgrades the matching account once', async () => {
     const store = new MemoryStore()
     const now = 1_700_000_000_000

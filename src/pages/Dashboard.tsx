@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CertBadge, CheckIcon, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t } from '../i18n'
@@ -23,6 +23,11 @@ export function Dashboard() {
   const app = useApp()
   const [params] = useSearchParams()
   const checkout = params.get('checkout')
+  useEffect(() => {
+    if (checkout !== 'success') return
+    const timers = [500, 1_500, 3_500].map((delay) => window.setTimeout(() => app.reload(), delay))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [checkout])
   const today = todayISO()
   const due = countDue(app.decks, today)
   const streak = visibleStreak(app.progress, today)

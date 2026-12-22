@@ -168,9 +168,9 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
     const raw = await request.text()
     const valid = await stripeSignatureMatches(raw, request.headers.get('stripe-signature'), env.STRIPE_WEBHOOK_SECRET ?? '', now)
     if (!valid) return json({ ok: false, error: 'invalid_signature' }, 400)
-    let event: { id?: unknown; type?: unknown }
+    let event: { id?: unknown; type?: unknown; data?: { object?: unknown } }
     try {
-      event = JSON.parse(raw) as { id?: unknown; type?: unknown }
+      event = JSON.parse(raw) as { id?: unknown; type?: unknown; data?: { object?: unknown } }
     } catch {
       return json({ ok: false, error: 'invalid_json' }, 400)
     }
@@ -178,9 +178,15 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
     const type = typeof event.type === 'string' && event.type.trim() ? event.type.trim() : 'unknown'
     if (!id) return json({ ok: false, error: 'invalid' }, 400)
     try {
-      const claim = deps.claimStripeEvent ?? ((eventId, eventType) => claimStripeEvent(env, fetchImpl, eventId, eventType))
-      const status = await claim(id, type)
-      return json({ ok: true, received: true, duplicate: status === 'duplicate', charged: false })
+      const status = await store.claimStripeEvent(id, type, new Date(now).toISOString())
+      if (status === 'duplicate') return json({ ok: true, received: true, duplicate: true, charged: false })
+      try {
+        await applyStripeEvent(store, { id, type, data: event.data }, now)
+      } catch (error) {
+        await store.releaseStripeEvent(id)
+        throw error
+      }
+      return json({ ok: true, received: true, duplicate: false, charged: false })
     } catch {
       return json({ ok: false, error: 'store_failed' }, 500)
     }
