@@ -57,6 +57,21 @@ describe('deck generation fallback', () => {
     if (result.ok) expect(result.cards).toHaveLength(0)
   })
 
+  it('falls back locally when the model throws', async () => {
+    const result = await buildGeneration(
+      { sourceType: 'notes', language: 'en', text: notes, title: 'Cell biology' },
+      {
+        completeWithLlm: async () => {
+          throw new Error('model unavailable')
+        },
+      },
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.fallback).toBe(true)
+    expect(result.cards.length).toBeGreaterThanOrEqual(4)
+  })
+
   it('cleans PDF noise and samples definitions, laws, and dates across a long document', () => {
     const noise = 'Biology Textbook\nPage 12\nChapter 1\nContents .......... 4\n'
     const gap = 'Note.\n'.repeat(8_000)
