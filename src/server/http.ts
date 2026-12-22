@@ -35,12 +35,6 @@ export function isProduction(env: ApiEnv): boolean {
   return value === 'production' || value === 'prod'
 }
 
-export function previewProToggleEnabled(env: ApiEnv): boolean {
-  const flag = env.ENABLE_PREVIEW_PRO_TOGGLE?.trim().toLowerCase()
-  if (flag === 'true' || flag === '1' || flag === 'yes') return true
-  if (flag === 'false' || flag === '0' || flag === 'no') return false
-  return !isProduction(env)
-}
 
 export function sessionSecret(env: ApiEnv): string | null {
   const secret = env.SESSION_SECRET?.trim()

@@ -6,7 +6,7 @@ import { readUser } from './session'
 import type { AppStore, UserRecord } from './store'
 import { userIsPro } from './store'
 
-const BILLING_MESSAGE = 'Billing not yet enabled in this preview'
+const BILLING_MESSAGE = 'Billing is not configured'
 
 export function billingConfigured(env: ApiEnv): boolean {
   return Boolean(

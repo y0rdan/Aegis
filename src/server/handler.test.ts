@@ -79,7 +79,7 @@ describe('generate API', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('keeps checkout as a placeholder even if a Stripe key is present', async () => {
+  it('returns 404 for the deprecated checkout route', async () => {
     const fetchImpl = vi.fn()
     const response = await handleApi(
       new Request('http://aegis-academy.test/api/checkout', {
@@ -89,11 +89,8 @@ describe('generate API', () => {
       { STRIPE_SECRET_KEY: 'sk_test_placeholder' },
       { fetchImpl },
     )
-    const body = (await response.json()) as { charged: boolean; placeholder: boolean; stripeKeyPresent: boolean; priceId: string }
-    expect(body.charged).toBe(false)
-    expect(body.placeholder).toBe(true)
-    expect(body).not.toHaveProperty('stripeKeyPresent')
-    expect(body.priceId).toBe('semester')
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'not_found' })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 

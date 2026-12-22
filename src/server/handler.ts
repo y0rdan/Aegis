@@ -1,6 +1,6 @@
 import { buildGeneration, type GenerateInput } from '../lib/generate'
 import { FREE_MONTHLY_GENERATIONS, PRO_MONTHLY_GENERATIONS } from '../lib/pricing'
-import { DEFAULT_PRICE_ID, FREE_INPUT_CAP, PRO_INPUT_CAP, isPriceId, type PriceId } from '../lib/pricing'
+import { FREE_INPUT_CAP, PRO_INPUT_CAP } from '../lib/pricing'
 import { handleAuthRoutes, type AuthLimits } from './authRoutes'
 import { applyStripeEvent, handleBillingRoutes, proFromUser } from './billing'
 import { hmacHex, randomId } from './crypto'
@@ -72,15 +72,6 @@ function isGenerateInput(value: unknown): value is GenerateInput {
   return sourceOk && (record.language === 'en' || record.language === 'es')
 }
 
-async function readPriceId(request: Request): Promise<PriceId> {
-  try {
-    const body = (await request.json()) as { priceId?: unknown }
-    return isPriceId(body?.priceId) ? body.priceId : DEFAULT_PRICE_ID
-  } catch {
-    return DEFAULT_PRICE_ID
-  }
-}
-
 function monthStart(now: number): string {
   const date = new Date(now)
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString()
@@ -124,13 +115,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
   }
 
   if (pathname === '/api/checkout' && request.method === 'POST') {
-    const priceId = await readPriceId(request)
-    return json({
-      ok: false,
-      placeholder: true,
-      charged: false,
-      priceId,
-    })
+    return json({ ok: false, error: 'not_found' }, 404)
   }
 
   if (pathname === '/api/stripe/webhook' && request.method === 'POST') {

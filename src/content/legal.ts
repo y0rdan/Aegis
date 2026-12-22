@@ -31,7 +31,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Plans',
-          body: 'The free plan is $0. Pro is billed through Stripe when billing is configured. Until then, checkout does not create a charge. A local preview toggle never bills a card and is off in production unless explicitly enabled.',
+          body: 'The free plan is $0. Pro subscriptions are billed through Stripe. Checkout does not create a charge unless the Stripe payment is completed.',
         },
       ],
     },
@@ -119,7 +119,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
       sections: [
         {
           heading: 'When billing is off',
-          body: 'If Stripe keys and price ids are not configured, Aegis Academy shows “Billing not yet enabled in this preview” and does not create a Checkout session or charge a card.',
+          body: 'If Stripe keys and price ids are not configured, Aegis Academy cannot create a Checkout session or charge a card.',
         },
         {
           heading: 'Subscriptions',
@@ -137,7 +137,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
       sections: [
         {
           heading: 'Cuando la facturación está apagada',
-          body: 'Si no hay claves ni precios de Stripe, Aegis Academy muestra que la facturación aún no está activa en esta vista previa y no crea una sesión de pago ni cobra una tarjeta.',
+          body: 'Si no hay claves ni precios de Stripe, Aegis Academy no puede crear una sesión de pago ni cobrar una tarjeta.',
         },
         {
           heading: 'Suscripciones',

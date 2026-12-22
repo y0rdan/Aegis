@@ -216,7 +216,7 @@ describe('billing', () => {
       { store, fetchImpl: vi.fn() },
     )
     expect(response.status).toBe(503)
-    expect(await response.json()).toMatchObject({ error: 'billing_disabled', message: 'Billing not yet enabled in this preview', charged: false })
+    expect(await response.json()).toMatchObject({ error: 'billing_disabled', message: 'Billing is not configured', charged: false })
   })
 
   it('allows promotion codes in Stripe Checkout', async () => {

@@ -66,18 +66,16 @@ export async function fetchHealth(): Promise<{
   online: boolean
   llmConfigured: boolean
   billingEnabled: boolean
-  previewProToggle: boolean
 }> {
-  const offline = { online: false, llmConfigured: false, billingEnabled: false, previewProToggle: false }
+  const offline = { online: false, llmConfigured: false, billingEnabled: false }
   try {
     const response = await fetch(apiUrl('/api/health'), { credentials: 'same-origin' })
     if (!response.ok) return offline
-    const data = (await response.json()) as { llmConfigured?: boolean; billingEnabled?: boolean; previewProToggle?: boolean }
+    const data = (await response.json()) as { llmConfigured?: boolean; billingEnabled?: boolean }
     return {
       online: true,
       llmConfigured: Boolean(data.llmConfigured),
       billingEnabled: Boolean(data.billingEnabled),
-      previewProToggle: Boolean(data.previewProToggle),
     }
   } catch {
     return offline
