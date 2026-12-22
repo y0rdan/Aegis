@@ -1,0 +1,37 @@
+name = "aegis"
+preview_urls = false
+main = "worker/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# true, not ["/api/*"]. A path list lets the asset server answer pages
+# before the Worker, so those responses skip the HTTPS redirect, HSTS, and CSP.
+run_worker_first = true
+
+"vars": {
+    "APP_ENV": "production",
+    "APP_URL": "https://aegis.yordan-borges.workers.dev",
+    "ENABLE_PREVIEW_PRO_TOGGLE": "false",
+    "LLM_API_URL": "https://openrouter.ai/api/v1/chat/completions",
+    "LLM_MODEL": "recursive/flint-v1.1:free"
+    
+# Live D1. Apply migrations separately; this file does not migrate the database.
+[[d1_databases]]
+binding = "DB"
+database_name = "aegis-db"
+database_id = "1c7832aa-9471-4030-8c2b-13101bb41de2"
+migrations_dir = "migrations"
+
+# Secrets (do not commit, and do not prefix them with VITE_):
+#   npx wrangler secret put Open_router_API
+#   npx wrangler secret put SESSION_SECRET
+#   npx wrangler secret put STRIPE_SECRET_KEY
+#   npx wrangler secret put STRIPE_WEBHOOK_SECRET
+#   npx wrangler secret put STRIPE_PRICE_ID_PRO_MONTHLY
+#   npx wrangler secret put STRIPE_PRICE_ID_PRO_ANNUAL
+#   npx wrangler secret put STRIPE_PRICE_ID_PRO_SEMESTER
+# Without Stripe price ids, /api/billing/* returns 503 and never charges.
+# APP_ENV = "production" requires SESSION_SECRET and sends Secure cookies.
