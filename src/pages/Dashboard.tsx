@@ -5,7 +5,7 @@ import { t } from '../i18n'
 import { todayISO, visibleStreak } from '../lib/dates'
 import { freeDeckUsage } from '../lib/limits'
 import { priceCards } from '../lib/pricing'
-import { countDue } from '../lib/stats'
+import { countDailyCards } from '../lib/stats'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
 import { fetchMe } from '../lib/accountApi'
@@ -54,7 +54,7 @@ export function Dashboard() {
     return () => window.clearInterval(interval)
   }, [checkout, app.plan])
   const today = todayISO()
-  const due = countDue(app.decks, today)
+  const due = countDailyCards(app.decks, today)
   const streak = visibleStreak(app.progress, today)
   const longest = Math.max(app.progress.longestStreak ?? 0, app.progress.streak, streak)
   const usage = freeDeckUsage(app.decks)
