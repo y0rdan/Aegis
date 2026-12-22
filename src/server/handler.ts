@@ -8,7 +8,6 @@ import { handleDeckRoutes } from './deckRoutes'
 import {
   generationDisabled,
   generationTooLong,
-  isAllowedYoutubeUrl,
   resolveGenerationPlan,
   stripeSignatureMatches,
   type ApiEnv,

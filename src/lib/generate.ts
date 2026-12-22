@@ -2,7 +2,6 @@ import type { ExamQuestion, Locale, StudyGuide } from '../types'
 import { interleaveCards } from './chunks'
 import { PRO_INPUT_CAP } from './pricing'
 import { buildStudyPack, preferExam, preferGuide } from './studyPack'
-import { parseYoutubeUrl } from './youtube'
 
 export interface GeneratedCard {
   front: string
@@ -464,15 +463,6 @@ export async function buildGeneration(input: GenerateInput, tools: GenerateTools
       text,
       model,
     )
-  }
-
-  if (sourceType === 'youtube') {
-    const video = parseYoutubeUrl(typeof input.youtubeUrl === 'string' ? input.youtubeUrl : '')
-    if (!video) return { ok: false, error: 'bad_url' }
-    if (!text.trim()) return { ok: false, error: 'captions' }
-    const resolved = tools.resolveTitle ? await tools.resolveTitle(video.url) : null
-    const videoTitle = collapse(requestedTitle || resolved || (language === 'es' ? 'Clase de YouTube' : 'YouTube lecture')).slice(0, 80)
-    return fromModel(videoTitle, video.url)
   }
 
   if (!text.trim()) return { ok: false, error: 'empty' }

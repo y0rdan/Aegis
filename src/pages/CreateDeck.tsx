@@ -69,7 +69,6 @@ export function CreateDeck() {
   const [dragging, setDragging] = useState(false)
   const [extracting, setExtracting] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [fetchingCaptions, setFetchingCaptions] = useState(false)
   const [error, setError] = useState<MessageKey | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [health, setHealth] = useState<'local' | 'model' | 'offline'>('local')
@@ -358,9 +357,8 @@ export function CreateDeck() {
         </p>
       ) : null}
 
-      {fetchingCaptions ? <p className="text-sm font-semibold text-muted">{t(app.locale, 'fetchingCaptions')}</p> : null}
-      <button type="button" className={primaryBtn} onClick={() => void generate()} disabled={busy || extracting || fetchingCaptions}>
-        {fetchingCaptions ? t(app.locale, 'fetchingCaptions') : busy ? t(app.locale, 'generating') : t(app.locale, 'generate')}
+      <button type="button" className={primaryBtn} onClick={() => void generate()} disabled={busy || extracting}>
+        {busy ? t(app.locale, 'generating') : t(app.locale, 'generate')}
       </button>
 
       {draft ? (
