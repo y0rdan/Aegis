@@ -1,7 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CertBadge, Field, fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
-import { CERTIFICATIONS, normalizeCert, officialDomains } from '../data/certs'
+import { useNavigate } from 'react-router-dom'
+import { Field, fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
 import { SAMPLE_NOTES_EN, SAMPLE_NOTES_ES } from '../data/samples'
 import { t, type MessageKey } from '../i18n'
 import { fetchHealth, generateDeck } from '../lib/clientApi'
@@ -58,8 +57,6 @@ function errorKey(error: GenerateFailure['error']): MessageKey {
 export function CreateDeck() {
   const app = useApp()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const [cert, setCert] = useState(() => normalizeCert(params.get('cert')))
   const [tab, setTab] = useState<SourceTab>('notes')
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
@@ -122,10 +119,6 @@ export function CreateDeck() {
 
   const generate = async () => {
     setError(null)
-    if (!cert) {
-      setError('certRequired')
-      return
-    }
     const sourceType: DeckSource = tab === 'notes' ? 'notes' : fileKind
     let text = tab === 'notes' ? notes : fileText
     let nextTitle = title.trim()
@@ -136,7 +129,7 @@ export function CreateDeck() {
         text,
         title: nextTitle || undefined,
         language: app.locale,
-        cert,
+        cert: '',
       },
       app.plan,
     )
@@ -159,10 +152,6 @@ export function CreateDeck() {
 
   const save = async () => {
     if (!draft) return
-    if (!cert) {
-      setError('certRequired')
-      return
-    }
     if (blocked) {
       app.openUpgrade()
       return
@@ -182,7 +171,7 @@ export function CreateDeck() {
       language: draft.language,
       source: draft.source,
       sourceLabel: draft.sourceLabel,
-      cert,
+      cert: '',
       demo: draft.demo,
       createdAt: new Date().toISOString(),
       cards: cards.map((card) => ({
@@ -214,31 +203,6 @@ export function CreateDeck() {
         <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
       </div>
       <p className="text-sm text-muted">{t(app.locale, 'languageNote')}</p>
-
-      <Field label={t(app.locale, 'certLabel')} hint={t(app.locale, 'certHint')}>
-        <select
-          data-testid="cert-select"
-          className={fieldClass}
-          value={cert}
-          onChange={(event) => {
-            setCert(normalizeCert(event.target.value))
-            setError(null)
-          }}
-        >
-          <option value="">{t(app.locale, 'certRequired')}</option>
-          {CERTIFICATIONS.map((item) => (
-            <option key={item.code} value={item.code}>
-              {item.code} — {app.locale === 'es' ? item.nameEs : item.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {cert ? (
-        <p className="text-sm text-muted">
-          <CertBadge code={cert} />
-          <span className="mt-2 block">{officialDomains(cert, app.locale).join(' · ')}</span>
-        </p>
-      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
         {(
