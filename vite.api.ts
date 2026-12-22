@@ -76,7 +76,7 @@ function mount(middlewares: Connect.Server) {
 
 export function apiDevPlugin(): Plugin {
   return {
-    name: 'aegis-api',
+    name: 'aegis-academy-api',
     configureServer(server) {
       mount(server.middlewares)
     },

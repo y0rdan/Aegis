@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CertBadge, CheckIcon, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t } from '../i18n'
 import { todayISO, visibleStreak } from '../lib/dates'
 import { freeDeckUsage } from '../lib/limits'
 import { priceCards } from '../lib/pricing'
-import { countDue } from '../lib/stats'
+import { countDailyCards } from '../lib/stats'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
+import { fetchMe } from '../lib/accountApi'
 import type { Deck } from '../types'
 
 const freeFeatures = ['freeFeature1', 'freeFeature2', 'freeFeature3', 'freeFeature4'] as const
@@ -21,10 +22,39 @@ function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | 
 
 export function Dashboard() {
   const app = useApp()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const checkout = params.get('checkout')
+  useEffect(() => {
+    if (checkout !== 'success') return
+    if (app.plan === 'pro') {
+      setParams((current) => {
+        const next = new URLSearchParams(current)
+        next.delete('checkout')
+        return next
+      }, { replace: true })
+      return
+    }
+    let attempts = 0
+    const interval = window.setInterval(() => {
+      attempts += 1
+      void fetchMe().then((account) => {
+        if (account?.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(account.planStatus)) {
+          window.clearInterval(interval)
+          app.reload()
+          setParams((current) => {
+            const next = new URLSearchParams(current)
+            next.delete('checkout')
+            return next
+          }, { replace: true })
+        } else if (attempts >= 10) {
+          window.clearInterval(interval)
+        }
+      })
+    }, 1_500)
+    return () => window.clearInterval(interval)
+  }, [checkout, app.plan])
   const today = todayISO()
-  const due = countDue(app.decks, today)
+  const due = countDailyCards(app.decks, today)
   const streak = visibleStreak(app.progress, today)
   const longest = Math.max(app.progress.longestStreak ?? 0, app.progress.streak, streak)
   const usage = freeDeckUsage(app.decks)

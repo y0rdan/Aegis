@@ -32,6 +32,7 @@ function Icon({ name }: { name: ItemId | 'menu' | 'close' }) {
 }
 
 function pageKey(pathname: string): MessageKey {
+  if (pathname.startsWith('/profile')) return 'navProfile'
   if (pathname.startsWith('/create')) return 'navCreate'
   if (pathname === '/exam' || pathname.endsWith('/exam')) return 'navExam'
   if (pathname === '/guide' || pathname.endsWith('/guide')) return 'navGuide'
@@ -82,7 +83,7 @@ export function Layout() {
 
   useEffect(() => {
     document.documentElement.lang = app.locale === 'es' ? 'es' : 'en'
-    document.title = app.locale === 'es' ? 'Aegis — Preparación para la certificación' : 'Aegis — Certification Readiness'
+    document.title = app.locale === 'es' ? 'Aegis Academy — Preparación para la certificación' : 'Aegis Academy — Certification Readiness'
   }, [app.locale])
 
   useEffect(() => {
@@ -150,7 +151,7 @@ export function Layout() {
       <div className="grid min-h-screen place-items-center px-6">
         <div className="text-center">
           <Logo className="mx-auto h-12 w-12" />
-          <p className="wordmark mt-4 text-3xl">Aegis</p>
+          <p className="wordmark mt-4 text-3xl">Aegis Academy</p>
           <p className="mt-2 text-sm text-muted">{app.error ? t(app.locale, 'loadError') : t(app.locale, 'loading')}</p>
           {app.error ? (
             <button type="button" className="mt-4 text-sm font-semibold text-ember" onClick={app.reload}>
@@ -167,7 +168,7 @@ export function Layout() {
       <aside className={cx('sidebar sticky top-0 hidden h-dvh flex-col border-r border-line px-3 py-4 lg:flex', collapsed && 'w-auto px-2')} aria-label={t(app.locale, 'navLabel')}>
         <NavLink to="/" className={cx('flex min-h-11 items-center gap-2 rounded-2xl px-2', collapsed && 'justify-center px-0')} onClick={() => setMenuOpen(false)}>
           <Logo />
-          {collapsed ? <span className="sr-only">Aegis</span> : <span className="wordmark text-[1.35rem]">Aegis</span>}
+          {collapsed ? <span className="sr-only">Aegis Academy</span> : <span className="wordmark text-[1.35rem]">Aegis Academy</span>}
         </NavLink>
         <nav className="mt-4 min-h-0 flex-1 overflow-y-auto" data-testid="desktop-nav">
           {menu(collapsed)}
@@ -191,9 +192,15 @@ export function Layout() {
               </button>
             ))}
           </div>
-          <button type="button" className="btn btn-secondary w-full" onClick={() => app.openAuth(app.session.mode === 'account' ? 'account' : 'signin')}>
-            {collapsed ? <span className="sr-only">{t(app.locale, 'navAccount')}</span> : t(app.locale, app.session.mode === 'account' ? 'account' : 'signIn')}
-          </button>
+          {app.session.mode === 'account' ? (
+            <NavLink to="/profile" className="btn btn-secondary w-full">
+              {collapsed ? <span className="sr-only">{t(app.locale, 'navProfile')}</span> : t(app.locale, 'navProfile')}
+            </NavLink>
+          ) : (
+            <button type="button" className="btn btn-secondary w-full" onClick={() => app.openAuth('signin')}>
+              {collapsed ? <span className="sr-only">{t(app.locale, 'navAccount')}</span> : t(app.locale, 'signIn')}
+            </button>
+          )}
           {!collapsed && app.plan !== 'pro' ? (
             <button type="button" className="btn btn-ink w-full" onClick={() => app.openUpgrade()}>
               {t(app.locale, 'pro')}
@@ -212,9 +219,9 @@ export function Layout() {
             {t(app.locale, 'skip')}
           </a>
           <div className="flex min-h-14 items-center gap-2 px-3 py-2">
-            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full" aria-label="Aegis">
+            <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-full" aria-label="Aegis Academy">
               <Logo />
-              <span className="wordmark text-lg">Aegis</span>
+              <span className="wordmark text-lg">Aegis Academy</span>
             </NavLink>
             <p id={titleId} className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
               {t(app.locale, pageKey(location.pathname))}
@@ -245,7 +252,7 @@ export function Layout() {
               className="nav-drawer absolute inset-y-0 right-0 flex flex-col bg-paper shadow-2xl"
             >
               <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-                <p className="flex items-center gap-2"><Logo className="h-8 w-8" /><span className="wordmark text-2xl">Aegis</span></p>
+                <p className="flex items-center gap-2"><Logo className="h-8 w-8" /><span className="wordmark text-2xl">Aegis Academy</span></p>
                 <button ref={closeRef} type="button" className="btn btn-secondary btn-compact" onClick={() => setMenuOpen(false)}>
                   <Icon name="close" />
                   {t(app.locale, 'menuClose')}
@@ -255,9 +262,15 @@ export function Layout() {
                 <nav aria-label={t(app.locale, 'navLabel')}>{menu(false)}</nav>
                 <div className="mt-4 space-y-2 border-t border-line pt-4">
                   <p className="px-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'accountSection')}</p>
-                  <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openAuth(app.session.mode === 'account' ? 'account' : 'signin') }}>
-                    {app.session.mode === 'account' ? t(app.locale, 'account') : t(app.locale, 'signIn')}
-                  </button>
+                  {app.session.mode === 'account' ? (
+                    <Link to="/profile" className="btn btn-secondary w-full" onClick={() => setMenuOpen(false)}>
+                      {t(app.locale, 'navProfile')}
+                    </Link>
+                  ) : (
+                    <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openAuth('signin') }}>
+                      {t(app.locale, 'signIn')}
+                    </button>
+                  )}
                   {app.plan !== 'pro' ? (
                     <>
                       <Link to="/#pricing" className="btn btn-secondary w-full" onClick={() => setMenuOpen(false)}>

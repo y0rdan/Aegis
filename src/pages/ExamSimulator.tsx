@@ -109,7 +109,7 @@ export function ExamSimulator() {
     const open = new Set((app.progress.missed ?? []).filter((item) => item.deckId === deck.id).map((item) => item.questionId))
     for (const item of clearIds) open.delete(item.questionId)
     for (const item of addMissed) open.add(item.questionId)
-    const priorCleared = (app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length
+    const priorCleared = new Set((app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`))).size
     const draft = {
       id: uid('exam'),
       deckId: deck.id,

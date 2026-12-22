@@ -1,4 +1,4 @@
-const CACHE = 'aegis-shell-v1'
+const CACHE = 'aegis-academy-shell-v1'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
