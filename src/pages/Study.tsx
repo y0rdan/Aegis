@@ -212,9 +212,6 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
             >
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'answer')}</span>
               <span className="card-face-text mt-4 block">{item.card.back}</span>
-              {item.card.explanation ? (
-                <span className="mt-4 block rounded-2xl bg-paper/80 p-3 text-sm leading-relaxed text-muted">{item.card.explanation}</span>
-              ) : null}
             </button>
           ) : (
             <button
@@ -248,6 +245,9 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
             {t(app.locale, 'showAnswer')}
           </button>
         )}
+        {flipped && item.card.explanation ? (
+          <p className="mt-4 rounded-2xl bg-paper/80 p-3 text-sm leading-relaxed text-muted">{item.card.explanation}</p>
+        ) : null}
         <p className="mt-3 text-sm text-muted" aria-live="polite">
           {last
             ? `${t(app.locale, 'lastRating')}: ${t(app.locale, gradeKey)} · ${
