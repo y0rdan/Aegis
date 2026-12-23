@@ -6,8 +6,11 @@ import { freeDeckUsage } from '../lib/limits'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
 import { fetchMe } from '../lib/accountApi'
+import { greetingKey, todayISO, visibleStreak } from '../lib/dates'
+import { calculateReadiness } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
-import { addDays, greetingKey, todayISO, visibleStreak } from '../lib/dates'
+import { uid } from '../lib/ids'
+import { toMissed } from '../lib/missed'
 import type { Deck } from '../types'
 
 
@@ -60,11 +63,6 @@ export function Dashboard() {
     ? app.session.email.split('@')[0].replace(/[._-]+/g, ' ')
     : t(app.locale, 'guest')
   const greeting = t(app.locale, greetingKey(new Date().getHours()))
-  const dayDate = new Date(`${today}T12:00:00`)
-  const mondayOffset = (dayDate.getDay() + 6) % 7
-  const calendarStart = addDays(today, -mondayOffset)
-  const calendarDays = Array.from({ length: 14 }, (_, index) => addDays(calendarStart, index))
-  const monthLabel = new Intl.DateTimeFormat(app.locale, { month: 'long', year: 'numeric' }).format(dayDate)
   const questionOptions = app.decks.flatMap((deck) =>
     ensurePack(deck).examQuestions.map((question) => ({ deck, question })),
   )
@@ -72,65 +70,110 @@ export function Dashboard() {
   const questionOfDay = questionOptions.length > 0
     ? questionOptions[daySeed % questionOptions.length]
     : null
+  const qodKey = `aegis-academy:qod:${today}`
+  const [qodPicked, setQodPicked] = useState<string | null>(() => {
+    if (!questionOfDay) return null
+    try {
+      const stored = JSON.parse(localStorage.getItem(qodKey) ?? 'null') as { questionId?: string; choiceId?: string } | null
+      return stored?.questionId === questionOfDay.question.id ? stored.choiceId ?? null : null
+    } catch {
+      return null
+    }
+  })
+  const answerQod = (choiceId: string) => {
+    if (!questionOfDay || qodPicked) return
+    const correct = choiceId === questionOfDay.question.correctChoiceId
+    setQodPicked(choiceId)
+    try {
+      localStorage.setItem(qodKey, JSON.stringify({ questionId: questionOfDay.question.id, choiceId }))
+    } catch {
+      // The in-memory answer still completes the daily question for this session.
+    }
+    app.recordOutcome({
+      quiz: {
+        id: uid('qod'),
+        deckId: questionOfDay.deck.id,
+        correct: correct ? 1 : 0,
+        total: 1,
+        durationMs: 0,
+        createdAt: new Date().toISOString(),
+      },
+      addMissed: correct ? [] : [toMissed(questionOfDay.deck.id, questionOfDay.question, new Date().toISOString())],
+      clearMissed: correct ? [{ deckId: questionOfDay.deck.id, questionId: questionOfDay.question.id }] : [],
+    })
+  }
+  const readinessRows = app.decks.map((deck) => {
+    const pack = ensurePack(deck)
+    return calculateReadiness({
+      examAttempts: (app.progress.examAttempts ?? []).filter((attempt) => attempt.deckId === deck.id),
+      quizAttempts: app.progress.quizAttempts.filter((attempt) => attempt.deckId === deck.id),
+      bankTopics: [...new Set(pack.examQuestions.map((question) => question.topic))],
+      missedOpen: (app.progress.missed ?? []).filter((item) => item.deckId === deck.id).length,
+      missedCleared: (app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length,
+    }).score
+  })
+  const overallReadiness = readinessRows.length === 0
+    ? 0
+    : Math.round(readinessRows.reduce((sum, score) => sum + score, 0) / readinessRows.length)
   return (
     <div data-testid="dashboard" className="space-y-4 sm:space-y-6">
       {checkout === 'success' ? <p className="banner banner-ok">{t(app.locale, 'billingSuccess')}</p> : null}
       {checkout === 'cancel' ? <p className="banner banner-warn">{t(app.locale, 'billingCancel')}</p> : null}
 
-      <div className="dashboard-layout grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(19rem,.75fr)]">
-        <div className="min-w-0 space-y-4">
-          <section className="dashboard-hero">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{greeting}</p>
-                <h1 className="display mt-1 text-3xl sm:text-4xl">{greetingName}</h1>
-              </div>
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <span className="text-ember">◆</span>
-                {streak} {t(app.locale, 'statStreak')}
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-2 border-b border-line text-sm">
-              <button type="button" className="dashboard-tab dashboard-tab-active">{t(app.locale, 'dashboardAll')}</button>
-              <button type="button" className="dashboard-tab" onClick={() => document.getElementById('question-of-day')?.scrollIntoView({ behavior: 'smooth' })}>
-                {t(app.locale, 'dashboardQod')}
-              </button>
-            </div>
-          </section>
+      <div className="dashboard-layout min-w-0 space-y-4">
+        <section className="dashboard-hero">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{greeting}</p>
+          <h1 className="display mt-1 text-3xl sm:text-4xl">{greetingName}</h1>
+        </section>
 
-          <section className="dashboard-card rounded-3xl border border-line bg-card p-3 sm:p-4" aria-label={monthLabel}>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold capitalize">{monthLabel}</p>
-              <p className="text-xs font-semibold text-muted">{streak} {t(app.locale, 'dayStreak', { count: streak })}</p>
+        <section className="grid gap-3 sm:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+          <article className="rounded-3xl border border-line bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(app.locale, 'readinessOverall')}</p>
+            <div className="mt-2 flex items-end gap-2">
+              <p className="font-display text-4xl">{overallReadiness}%</p>
+              <p className="pb-1 text-sm font-semibold text-muted">{t(app.locale, 'readinessTitle')}</p>
             </div>
-            <div className="grid grid-cols-7 gap-1 text-center">
-              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
-                <span key={`weekday-${index}`} className="py-1 text-[10px] font-semibold uppercase text-muted">{day}</span>
-              ))}
-              {calendarDays.map((date) => {
-                const isToday = date === today
-                const studied = app.progress.lastStudyDate === date
-                return (
-                  <span
-                    key={date}
-                    className={cx(
-                      'dashboard-day mx-auto grid h-8 w-8 place-items-center rounded-full text-xs font-semibold',
-                      studied && 'dashboard-day-studied',
-                      isToday && 'dashboard-day-today',
-                    )}
-                  >
-                    {Number(date.slice(-2))}
-                  </span>
-                )
-              })}
-            </div>
-            <div className="mt-3 flex items-center gap-3 border-t border-line pt-3 text-xs text-muted">
-              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-primary" />{t(app.locale, 'calendarToday')}</span>
-              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-pine" />{t(app.locale, 'calendarStudied')}</span>
-            </div>
-          </section>
+          </article>
 
-          <section className="grid grid-cols-3 gap-2" aria-label={t(app.locale, 'statStreak')}>
+          <article className="rounded-3xl border border-line bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t(app.locale, 'questionOfDay')}</p>
+            {questionOfDay ? (
+              <div className="mt-3">
+                <p className="text-sm font-semibold leading-relaxed">{questionOfDay.question.prompt}</p>
+                <div className="mt-3 grid gap-2">
+                  {questionOfDay.question.choices.map((choice) => {
+                    const revealed = qodPicked !== null
+                    const isCorrect = choice.id === questionOfDay.question.correctChoiceId
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        disabled={revealed}
+                        onClick={() => answerQod(choice.id)}
+                        className={cx(
+                          'rounded-xl border border-line px-3 py-2 text-left text-sm',
+                          revealed && isCorrect && 'border-pine bg-pine-soft',
+                          revealed && choice.id === qodPicked && !isCorrect && 'border-ember bg-rose',
+                        )}
+                      >
+                        {choice.text}
+                      </button>
+                    )
+                  })}
+                </div>
+                {qodPicked ? (
+                  <p className={cx('mt-3 text-sm font-semibold', qodPicked === questionOfDay.question.correctChoiceId ? 'text-pine' : 'text-ember')}>
+                    {qodPicked === questionOfDay.question.correctChoiceId ? t(app.locale, 'qodCorrect') : t(app.locale, 'qodWrong')}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-muted">{t(app.locale, 'qodEmpty')}</p>
+            )}
+          </article>
+        </section>
+
+        <section className="grid grid-cols-3 gap-2" aria-label={t(app.locale, 'statStreak')}>
             {[
               [t(app.locale, 'statStreak'), String(streak)],
               [t(app.locale, 'longestStreak'), String(longest)],
@@ -143,7 +186,7 @@ export function Dashboard() {
             ))}
           </section>
 
-          <section>
+        <section>
             <div className="mb-2 flex items-end justify-between gap-3">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'quizModes')}</h2>
@@ -162,7 +205,7 @@ export function Dashboard() {
             </div>
           </section>
 
-          <section>
+        <section>
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'yourDecks')}</h2>
@@ -187,36 +230,7 @@ export function Dashboard() {
                 ))}
               </div>
             )}
-          </section>
-        </div>
-
-        <aside id="question-of-day" className="dashboard-qod min-w-0">
-          <div className="rounded-3xl border border-line bg-card p-4 sm:p-5 xl:sticky xl:top-24">
-            <div className="text-center">
-              <span className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-line text-primary">▣</span>
-              <p className="mt-2 text-sm font-semibold">{t(app.locale, 'questionOfDay')}</p>
-            </div>
-            {questionOfDay ? (
-              <div className="mt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{questionOfDay.deck.cert || questionOfDay.deck.title}</p>
-                <h2 className="mt-3 text-base font-semibold leading-relaxed sm:text-lg">{questionOfDay.question.prompt}</h2>
-                <div className="mt-4 grid gap-2">
-                  {questionOfDay.question.choices.slice(0, 3).map((choice) => (
-                    <Link
-                      key={choice.id}
-                      to={`/deck/${questionOfDay.deck.id}/exam`}
-                      className="rounded-xl border border-line bg-paper/40 px-3 py-2 text-sm leading-snug hover:border-primary"
-                    >
-                      {choice.text}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="mt-5 text-center text-sm leading-relaxed text-muted">{t(app.locale, 'qodEmpty')}</p>
-            )}
-          </div>
-        </aside>
+        </section>
       </div>
     </div>
   )

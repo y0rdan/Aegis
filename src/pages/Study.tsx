@@ -203,7 +203,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
           <div className="h-full rounded-full bg-ember" style={{ width: `${progress}%` }} />
         </div>
 
-        <div className="flip-scene mt-5">
+        <div className="flip-scene mx-auto mt-5 w-full max-w-xl">
           <div className={cx('flip-inner', flipped && 'is-flipped')}>
             <button
               type="button"

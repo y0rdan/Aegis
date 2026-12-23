@@ -60,7 +60,7 @@ export function Layout() {
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(true)
   const [confirmReset, setConfirmReset] = useState(false)
   const resetOpened = useRef(false)
   const today = todayISO()
@@ -242,25 +242,29 @@ export function Layout() {
 
         <nav className="mobile-bottom-nav lg:hidden" aria-label={t(app.locale, 'navLabel')}>
           <NavLink to="/" end className="mobile-bottom-item">
-            <span aria-hidden="true">⌂</span>
-            <span>{t(app.locale, 'navToday')}</span>
+            <span className="mobile-bottom-icon" aria-hidden="true">⌂</span>
+            <span>{t(app.locale, 'navHome')}</span>
           </NavLink>
           <NavLink to="/create" className="mobile-bottom-item">
-            <span aria-hidden="true">＋</span>
+            <span className="mobile-bottom-icon" aria-hidden="true">＋</span>
             <span>{t(app.locale, 'navCreate')}</span>
           </NavLink>
           <NavLink to="/review" className="mobile-bottom-item">
-            <span aria-hidden="true">▦</span>
+            <span className="mobile-bottom-icon" aria-hidden="true">◫</span>
             <span>{t(app.locale, 'navFlashcards')}</span>
+          </NavLink>
+          <NavLink to="/exam" className="mobile-bottom-item">
+            <span className="mobile-bottom-icon" aria-hidden="true">◎</span>
+            <span>{t(app.locale, 'navExam')}</span>
           </NavLink>
           {app.session.mode === 'account' ? (
             <NavLink to="/profile" className="mobile-bottom-item">
-              <span aria-hidden="true">●</span>
+              <span className="mobile-bottom-icon" aria-hidden="true">●</span>
               <span>{t(app.locale, 'navProfile')}</span>
             </NavLink>
           ) : (
             <button type="button" className="mobile-bottom-item" onClick={() => app.openAuth('signin')}>
-              <span aria-hidden="true">●</span>
+              <span className="mobile-bottom-icon" aria-hidden="true">●</span>
               <span>{t(app.locale, 'signIn')}</span>
             </button>
           )}
