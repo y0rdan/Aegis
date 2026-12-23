@@ -23,6 +23,7 @@ function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | 
 export function Dashboard() {
   const app = useApp()
   const [params, setParams] = useSearchParams()
+  const [confirmReset, setConfirmReset] = useState(false)
   const checkout = params.get('checkout')
   useEffect(() => {
     if (checkout !== 'success') return
@@ -128,6 +129,21 @@ export function Dashboard() {
               <DeckCard key={deck.id} deck={deck} today={today} />
             ))}
           </div>
+        )}
+        {confirmReset ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span>{t(app.locale, 'resetProgressBody')}</span>
+            <button type="button" className="font-semibold text-ember" onClick={() => void app.resetProgress().then(() => setConfirmReset(false))}>
+              {t(app.locale, 'resetProgressConfirm')}
+            </button>
+            <button type="button" className="font-semibold" onClick={() => setConfirmReset(false)}>
+              {t(app.locale, 'cancel')}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="mt-4 font-semibold text-ink underline decoration-line underline-offset-4" onClick={() => setConfirmReset(true)}>
+            {t(app.locale, 'resetProgress')}
+          </button>
         )}
       </section>
 
