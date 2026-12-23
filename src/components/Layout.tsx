@@ -240,6 +240,32 @@ export function Layout() {
           </div>
         </header>
 
+        <nav className="mobile-bottom-nav lg:hidden" aria-label={t(app.locale, 'navLabel')}>
+          <NavLink to="/" end className="mobile-bottom-item">
+            <span aria-hidden="true">⌂</span>
+            <span>{t(app.locale, 'navToday')}</span>
+          </NavLink>
+          <NavLink to="/create" className="mobile-bottom-item">
+            <span aria-hidden="true">＋</span>
+            <span>{t(app.locale, 'navCreate')}</span>
+          </NavLink>
+          <NavLink to="/review" className="mobile-bottom-item">
+            <span aria-hidden="true">▦</span>
+            <span>{t(app.locale, 'navFlashcards')}</span>
+          </NavLink>
+          {app.session.mode === 'account' ? (
+            <NavLink to="/profile" className="mobile-bottom-item">
+              <span aria-hidden="true">●</span>
+              <span>{t(app.locale, 'navProfile')}</span>
+            </NavLink>
+          ) : (
+            <button type="button" className="mobile-bottom-item" onClick={() => app.openAuth('signin')}>
+              <span aria-hidden="true">●</span>
+              <span>{t(app.locale, 'signIn')}</span>
+            </button>
+          )}
+        </nav>
+
         {menuOpen ? (
           <div className="fixed inset-0 z-40 lg:hidden">
             <button type="button" className="absolute inset-0 bg-ink/45" aria-label={t(app.locale, 'menuClose')} onClick={() => setMenuOpen(false)} />
@@ -273,9 +299,9 @@ export function Layout() {
                   )}
                   {app.plan !== 'pro' ? (
                     <>
-                      <Link to="/#pricing" className="btn btn-secondary w-full" onClick={() => setMenuOpen(false)}>
+                      <button type="button" className="btn btn-secondary w-full" onClick={() => { setMenuOpen(false); app.openUpgrade() }}>
                         {t(app.locale, 'navPlans')}
-                      </Link>
+                      </button>
                       <button type="button" className="btn btn-ink w-full" onClick={() => { setMenuOpen(false); app.openUpgrade() }}>
                         {t(app.locale, 'pro')}
                       </button>
@@ -305,7 +331,7 @@ export function Layout() {
           </div>
         ) : null}
 
-        <main id="main" className="page-wide mx-auto min-w-0 max-w-5xl px-4 pb-12 pt-5 lg:pb-16 lg:pt-8">
+        <main id="main" className="page-wide mx-auto min-w-0 max-w-7xl px-4 pb-12 pt-5 lg:pb-16 lg:pt-8">
           {app.notice ? (
             <p className="banner banner-ok mb-4" role="status">
               {app.notice.startsWith('partial:')

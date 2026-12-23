@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CertBadge, CheckIcon, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
+import { CertBadge, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t } from '../i18n'
-import { todayISO, visibleStreak } from '../lib/dates'
 import { freeDeckUsage } from '../lib/limits'
-import { priceCards } from '../lib/pricing'
-import { countDailyCards } from '../lib/stats'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
 import { fetchMe } from '../lib/accountApi'
+import { ensurePack } from '../lib/studyPack'
+import { addDays, greetingKey, todayISO, visibleStreak } from '../lib/dates'
 import type { Deck } from '../types'
 
-const freeFeatures = ['freeFeature1', 'freeFeature2', 'freeFeature3', 'freeFeature4'] as const
 
 function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | null }[]; quizAttempts: { deckId: string | null }[]; masteredIds?: string[] }, today: string) {
   const due = deck.cards.filter((card) => card.due <= today).length
@@ -54,129 +52,172 @@ export function Dashboard() {
     return () => window.clearInterval(interval)
   }, [checkout, app.plan])
   const today = todayISO()
-  const due = countDailyCards(app.decks, today)
   const streak = visibleStreak(app.progress, today)
   const longest = Math.max(app.progress.longestStreak ?? 0, app.progress.streak, streak)
   const usage = freeDeckUsage(app.decks)
   const studiedToday = app.progress.lastStudyDate === today
-  const showPricing = app.ready && app.plan !== 'pro'
-
+  const greetingName = app.session.email
+    ? app.session.email.split('@')[0].replace(/[._-]+/g, ' ')
+    : t(app.locale, 'guest')
+  const greeting = t(app.locale, greetingKey(new Date().getHours()))
+  const dayDate = new Date(`${today}T12:00:00`)
+  const mondayOffset = (dayDate.getDay() + 6) % 7
+  const calendarStart = addDays(today, -mondayOffset)
+  const calendarDays = Array.from({ length: 14 }, (_, index) => addDays(calendarStart, index))
+  const monthLabel = new Intl.DateTimeFormat(app.locale, { month: 'long', year: 'numeric' }).format(dayDate)
+  const questionOptions = app.decks.flatMap((deck) =>
+    ensurePack(deck).examQuestions.map((question) => ({ deck, question })),
+  )
+  const daySeed = Number(today.replaceAll('-', '')) || 1
+  const questionOfDay = questionOptions.length > 0
+    ? questionOptions[daySeed % questionOptions.length]
+    : null
   return (
-    <div data-testid="dashboard" className="space-y-8">
+    <div data-testid="dashboard" className="space-y-4 sm:space-y-6">
       {checkout === 'success' ? <p className="banner banner-ok">{t(app.locale, 'billingSuccess')}</p> : null}
       {checkout === 'cancel' ? <p className="banner banner-warn">{t(app.locale, 'billingCancel')}</p> : null}
 
-      <section className="notebook rounded-[2rem] px-5 py-6 sm:px-8 sm:py-8">
-        <p className="pl-8 text-xs font-semibold uppercase tracking-[0.18em] text-ember">{t(app.locale, 'dailyQueue')}</p>
-        <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2 pl-8">
-          <p className="display-xl text-ember">{due}</p>
-          <h2 className="display max-w-sm">
-            {due === 1 ? t(app.locale, 'dueOne') : t(app.locale, due === 0 ? 'clearTitle' : 'dueMany', { count: due })}
-          </h2>
-        </div>
-        <p className="mt-3 pl-8 text-sm text-muted">{t(app.locale, 'remainingToday', { count: due })}</p>
-        <div className="mt-6 flex flex-wrap gap-3 pl-8">
-          {due > 0 ? (
-            <Link to="/review" className={primaryBtn}>
-              {t(app.locale, 'startReview')}
-            </Link>
-          ) : (
-            <Link to="/create" className={primaryBtn}>
-              {t(app.locale, 'newDeck')}
-            </Link>
-          )}
-        </div>
-      </section>
+      <div className="dashboard-layout grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(19rem,.75fr)]">
+        <div className="min-w-0 space-y-4">
+          <section className="dashboard-hero">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{greeting}</p>
+                <h1 className="display mt-1 text-3xl sm:text-4xl">{greetingName}</h1>
+              </div>
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <span className="text-ember">◆</span>
+                {streak} {t(app.locale, 'statStreak')}
+              </div>
+            </div>
+            <div className="mt-3 flex items-center gap-2 border-b border-line text-sm">
+              <button type="button" className="dashboard-tab dashboard-tab-active">{t(app.locale, 'dashboardAll')}</button>
+              <button type="button" className="dashboard-tab" onClick={() => document.getElementById('question-of-day')?.scrollIntoView({ behavior: 'smooth' })}>
+                {t(app.locale, 'dashboardQod')}
+              </button>
+            </div>
+          </section>
 
-      <section className="grid grid-cols-3 gap-3" aria-label={t(app.locale, 'statStreak')}>
-        {[
-          [t(app.locale, 'statStreak'), String(streak)],
-          [t(app.locale, 'longestStreak'), String(longest)],
-          [t(app.locale, studiedToday ? 'todayGoalDone' : 'todayGoalOpen'), studiedToday ? '✓' : '—'],
-        ].map(([label, value]) => (
-          <article key={label} className="rounded-3xl border border-line bg-card px-3 py-4 sm:px-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-            <p className="mt-2 font-display text-3xl sm:text-4xl">{value}</p>
-          </article>
-        ))}
-      </section>
+          <section className="dashboard-card rounded-3xl border border-line bg-card p-3 sm:p-4" aria-label={monthLabel}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold capitalize">{monthLabel}</p>
+              <p className="text-xs font-semibold text-muted">{streak} {t(app.locale, 'dayStreak', { count: streak })}</p>
+            </div>
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
+                <span key={`weekday-${index}`} className="py-1 text-[10px] font-semibold uppercase text-muted">{day}</span>
+              ))}
+              {calendarDays.map((date) => {
+                const isToday = date === today
+                const studied = app.progress.lastStudyDate === date
+                return (
+                  <span
+                    key={date}
+                    className={cx(
+                      'dashboard-day mx-auto grid h-8 w-8 place-items-center rounded-full text-xs font-semibold',
+                      studied && 'dashboard-day-studied',
+                      isToday && 'dashboard-day-today',
+                    )}
+                  >
+                    {Number(date.slice(-2))}
+                  </span>
+                )
+              })}
+            </div>
+            <div className="mt-3 flex items-center gap-3 border-t border-line pt-3 text-xs text-muted">
+              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-primary" />{t(app.locale, 'calendarToday')}</span>
+              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-pine" />{t(app.locale, 'calendarStudied')}</span>
+            </div>
+          </section>
 
-      <section>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-3xl">{t(app.locale, 'yourDecks')}</h2>
-            <p className="mt-1 text-sm font-semibold">
-              {app.plan === 'pro' ? t(app.locale, 'proUsage') : t(app.locale, 'freeUsage', usage)}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/test" className={secondaryBtn}>{t(app.locale, 'navTest')}</Link>
-            <Link to="/create" className={inkBtn}>{t(app.locale, 'newDeck')}</Link>
-          </div>
-        </div>
-        {app.decks.length === 0 ? (
-          <div className="mt-4 rounded-3xl border border-dashed border-line bg-card/70 px-5 py-8">
-            <h3 className="font-display text-2xl">{t(app.locale, 'emptyTitle')}</h3>
-            <p className="mt-2 max-w-md text-sm text-muted">{t(app.locale, 'emptyBody')}</p>
-            <button type="button" className={cx(secondaryBtn, 'mt-4')} onClick={() => void app.resetDemo()}>
-              {t(app.locale, 'restore')}
-            </button>
-          </div>
-        ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {app.decks.map((deck) => (
-              <DeckCard key={deck.id} deck={deck} today={today} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {showPricing ? (
-        <section id="pricing" className="scroll-mt-24">
-          <h2 className="font-display text-3xl">{t(app.locale, 'pricingTitle')}</h2>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'pricingBody')}</p>
-          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <article className="rounded-[1.75rem] border border-line bg-card p-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(app.locale, 'included')}</p>
-              <p className="mt-2 font-display text-4xl">
-                {t(app.locale, 'priceFree')}
-                <span className="font-sans text-base text-muted">{t(app.locale, 'perMonth')}</span>
-              </p>
-              <ul className="mt-4 space-y-2 text-sm">
-                {freeFeatures.map((key) => (
-                  <li key={key} className="flex gap-2">
-                    <CheckIcon />
-                    {t(app.locale, key)}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-5 text-sm font-semibold">{app.plan === 'free' ? t(app.locale, 'currentPlan') : t(app.locale, 'free')}</p>
-            </article>
-            {priceCards(app.locale).map((plan) => (
-              <article
-                key={plan.id}
-                data-testid={`price-${plan.id}`}
-                className={cx(
-                  'flex flex-col rounded-[1.75rem] border p-5',
-                  plan.highlight ? 'border-ember/30 bg-ink text-card' : 'border-line bg-card',
-                )}
-              >
-                <p className={cx('text-xs font-semibold uppercase tracking-[0.16em]', plan.highlight ? 'text-gold' : 'text-muted')}>
-                  {plan.badge ?? plan.name}
-                </p>
-                <p className="mt-2 font-display text-4xl">
-                  {plan.amount}
-                  <span className={cx('ml-1 font-sans text-base', plan.highlight ? 'text-card/70' : 'text-muted')}>{plan.cadence}</span>
-                </p>
-                <p className={cx('mt-3 flex-1 text-sm leading-relaxed', plan.highlight ? 'text-card/80' : 'text-muted')}>{plan.detail}</p>
-                <button type="button" className={cx(plan.highlight ? primaryBtn : secondaryBtn, 'mt-5 w-full')} onClick={() => app.openUpgrade(plan.id)}>
-                  {t(app.locale, 'upgradeCta')}
-                </button>
+          <section className="grid grid-cols-3 gap-2" aria-label={t(app.locale, 'statStreak')}>
+            {[
+              [t(app.locale, 'statStreak'), String(streak)],
+              [t(app.locale, 'longestStreak'), String(longest)],
+              [t(app.locale, studiedToday ? 'todayGoalDone' : 'todayGoalOpen'), studiedToday ? '✓' : '—'],
+            ].map(([label, value]) => (
+              <article key={label} className="rounded-2xl border border-line bg-card px-2 py-3 text-center sm:px-4">
+                <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p>
+                <p className="mt-1 font-display text-2xl">{value}</p>
               </article>
             ))}
+          </section>
+
+          <section>
+            <div className="mb-2 flex items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'quizModes')}</h2>
+              </div>
+              <button type="button" className="text-xs font-semibold text-primary" onClick={() => app.openUpgrade()}>
+                {t(app.locale, 'quizSettings')}
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <Link to="/review" className="dashboard-mode"><span>10</span><strong>{t(app.locale, 'quickTen')}</strong></Link>
+              <Link to="/exam" className="dashboard-mode"><span>◎</span><strong>{t(app.locale, 'timedQuiz')}</strong></Link>
+              <Link to="/drills" className="dashboard-mode"><span>↟</span><strong>{t(app.locale, 'levelUp')}</strong></Link>
+              <Link to="/drills" className="dashboard-mode"><span>▧</span><strong>{t(app.locale, 'weakestSubject')}</strong></Link>
+              <Link to="/drills" className="dashboard-mode"><span>×</span><strong>{t(app.locale, 'missedTitle')}</strong></Link>
+              <Link to="/create" className="dashboard-mode"><span>✎</span><strong>{t(app.locale, 'buildOwn')}</strong></Link>
+            </div>
+          </section>
+
+          <section>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'yourDecks')}</h2>
+                <p className="mt-1 text-xs font-semibold text-muted">
+                  {app.plan === 'pro' ? t(app.locale, 'proUsage') : t(app.locale, 'freeUsage', usage)}
+                </p>
+              </div>
+              <Link to="/create" className={inkBtn}>{t(app.locale, 'newDeck')}</Link>
+            </div>
+            {app.decks.length === 0 ? (
+              <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/70 px-4 py-5">
+                <h3 className="font-display text-xl">{t(app.locale, 'emptyTitle')}</h3>
+                <p className="mt-1 max-w-md text-sm text-muted">{t(app.locale, 'emptyBody')}</p>
+                <button type="button" className={cx(secondaryBtn, 'mt-3')} onClick={() => void app.resetDemo()}>
+                  {t(app.locale, 'restore')}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {app.decks.slice(0, 4).map((deck) => (
+                  <DeckCard key={deck.id} deck={deck} today={today} />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside id="question-of-day" className="dashboard-qod min-w-0">
+          <div className="rounded-3xl border border-line bg-card p-4 sm:p-5 xl:sticky xl:top-24">
+            <div className="text-center">
+              <span className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-line text-primary">▣</span>
+              <p className="mt-2 text-sm font-semibold">{t(app.locale, 'questionOfDay')}</p>
+            </div>
+            {questionOfDay ? (
+              <div className="mt-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{questionOfDay.deck.cert || questionOfDay.deck.title}</p>
+                <h2 className="mt-3 text-base font-semibold leading-relaxed sm:text-lg">{questionOfDay.question.prompt}</h2>
+                <div className="mt-4 grid gap-2">
+                  {questionOfDay.question.choices.slice(0, 3).map((choice) => (
+                    <Link
+                      key={choice.id}
+                      to={`/deck/${questionOfDay.deck.id}/exam`}
+                      className="rounded-xl border border-line bg-paper/40 px-3 py-2 text-sm leading-snug hover:border-primary"
+                    >
+                      {choice.text}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="mt-5 text-center text-sm leading-relaxed text-muted">{t(app.locale, 'qodEmpty')}</p>
+            )}
           </div>
-        </section>
-      ) : null}
+        </aside>
+      </div>
     </div>
   )
 }
@@ -201,7 +242,7 @@ function DeckCard({ deck, today }: { deck: Deck; today: string }) {
   }
 
   return (
-    <article className="flex flex-col rounded-3xl border border-line bg-card p-5 shadow-sm">
+    <article className="deck-card flex flex-col rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
