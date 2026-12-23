@@ -444,7 +444,7 @@ video {
 .flip-back {
   transform: rotateY(180deg);
   justify-content: flex-start;
-  overflow-y: auto;
+  overflow-y: auto !important;
 }
 
 .flip-face .card-face-text {
@@ -550,6 +550,88 @@ video {
 
 .dashboard-qod {
   max-height: none;
+}
+
+.dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.arc-metric {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 0.75rem 0.65rem 0.65rem;
+  text-align: center;
+}
+
+.arc-metric-label {
+  min-height: 2.25rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.arc-metric-gauge {
+  position: relative;
+  max-width: 160px;
+  margin: -0.15rem auto -0.25rem;
+}
+
+.arc-metric-gauge svg {
+  display: block;
+  width: 100%;
+}
+
+.arc-metric-track,
+.arc-metric-progress {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.arc-metric-track {
+  stroke: var(--border);
+}
+
+.arc-metric-primary .arc-metric-progress {
+  stroke: var(--primary);
+}
+
+.arc-metric-pine .arc-metric-progress {
+  stroke: var(--color-pine);
+}
+
+.arc-metric-ember .arc-metric-progress {
+  stroke: var(--color-ember);
+}
+
+.arc-metric-tick {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.arc-metric-value {
+  position: absolute;
+  right: 0;
+  bottom: 0.25rem;
+  left: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1;
+}
+
+.arc-metric-detail {
+  min-height: 2.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.15;
 }
 
 @media (min-width: 768px) {

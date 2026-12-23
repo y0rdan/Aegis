@@ -21,10 +21,58 @@ function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | 
   return { due, studied, attempts }
 }
 
+function ArcMetric({
+  label,
+  value,
+  detail,
+  tone = 'primary',
+}: {
+  label: string
+  value: number
+  detail: string
+  tone?: 'primary' | 'pine' | 'ember'
+}) {
+  const clamped = Math.max(0, Math.min(100, Math.round(value)))
+  const ticks = Array.from({ length: 11 }, (_, index) => {
+    const angle = (180 + (180 * index) / 10) * (Math.PI / 180)
+    return {
+      x1: 80 + 57 * Math.cos(angle),
+      y1: 78 + 57 * Math.sin(angle),
+      x2: 80 + 65 * Math.cos(angle),
+      y2: 78 + 65 * Math.sin(angle),
+    }
+  })
+
+  return (
+    <article className={`arc-metric arc-metric-${tone}`}>
+      <p className="arc-metric-label">{label}</p>
+      <div className="arc-metric-gauge" aria-label={`${label}: ${clamped}%`}>
+        <svg viewBox="0 0 160 96" role="img" aria-hidden="true">
+          <path className="arc-metric-track" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" />
+          <path className="arc-metric-progress" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" strokeDasharray={`${clamped} 100`} />
+          {ticks.map((tick, index) => (
+            <line key={index} className="arc-metric-tick" x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
+          ))}
+        </svg>
+        <div className="arc-metric-value">
+          <strong>{clamped}%</strong>
+        </div>
+      </div>
+      <p className="arc-metric-detail">{detail}</p>
+    </article>
+  )
+}
+
 export function Dashboard() {
   const app = useApp()
   const [params, setParams] = useSearchParams()
+  const [localHour, setLocalHour] = useState(() => new Date().getHours())
   const checkout = params.get('checkout')
+  useEffect(() => {
+    const updateHour = () => setLocalHour(new Date().getHours())
+    const interval = window.setInterval(updateHour, 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
   useEffect(() => {
     if (checkout !== 'success') return
     if (app.plan === 'pro') {
@@ -56,13 +104,11 @@ export function Dashboard() {
   }, [checkout, app.plan])
   const today = todayISO()
   const streak = visibleStreak(app.progress, today)
-  const longest = Math.max(app.progress.longestStreak ?? 0, app.progress.streak, streak)
   const usage = freeDeckUsage(app.decks)
-  const studiedToday = app.progress.lastStudyDate === today
   const greetingName = app.session.email
     ? app.session.email.split('@')[0].replace(/[._-]+/g, ' ')
     : t(app.locale, 'guest')
-  const greeting = t(app.locale, greetingKey(new Date().getHours()))
+  const greeting = t(app.locale, greetingKey(localHour))
   const questionOptions = app.decks.flatMap((deck) =>
     ensurePack(deck).examQuestions.map((question) => ({ deck, question })),
   )
@@ -115,6 +161,8 @@ export function Dashboard() {
   const overallReadiness = readinessRows.length === 0
     ? 0
     : Math.round(readinessRows.reduce((sum, score) => sum + score, 0) / readinessRows.length)
+  const dueCards = app.decks.reduce((sum, deck) => sum + deck.cards.filter((card) => card.due <= today).length, 0)
+  const streakProgress = Math.min(100, Math.round((streak / 7) * 100))
   return (
     <div data-testid="dashboard" className="space-y-4 sm:space-y-6">
       {checkout === 'success' ? <p className="banner banner-ok">{t(app.locale, 'billingSuccess')}</p> : null}
@@ -126,15 +174,7 @@ export function Dashboard() {
           <h1 className="display mt-1 text-3xl sm:text-4xl">{greetingName}</h1>
         </section>
 
-        <section className="grid gap-3 sm:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
-          <article className="rounded-3xl border border-line bg-card p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(app.locale, 'readinessOverall')}</p>
-            <div className="mt-2 flex items-end gap-2">
-              <p className="font-display text-4xl">{overallReadiness}%</p>
-              <p className="pb-1 text-sm font-semibold text-muted">{t(app.locale, 'readinessTitle')}</p>
-            </div>
-          </article>
-
+        <section>
           <article className="rounded-3xl border border-line bg-card p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t(app.locale, 'questionOfDay')}</p>
             {questionOfDay ? (
@@ -173,34 +213,39 @@ export function Dashboard() {
           </article>
         </section>
 
-        <section className="grid grid-cols-3 gap-2" aria-label={t(app.locale, 'statStreak')}>
-            {[
-              [t(app.locale, 'statStreak'), String(streak)],
-              [t(app.locale, 'longestStreak'), String(longest)],
-              [t(app.locale, studiedToday ? 'todayGoalDone' : 'todayGoalOpen'), studiedToday ? '✓' : '—'],
-            ].map(([label, value]) => (
-              <article key={label} className="rounded-2xl border border-line bg-card px-2 py-3 text-center sm:px-4">
-                <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</p>
-                <p className="mt-1 font-display text-2xl">{value}</p>
-              </article>
-            ))}
-          </section>
+        <section className="dashboard-metrics" aria-label={t(app.locale, 'readinessTitle')}>
+          <ArcMetric
+            label={t(app.locale, 'readinessOverall')}
+            value={overallReadiness}
+            detail={overallReadiness >= 80 ? t(app.locale, 'readinessStrong') : t(app.locale, 'readinessWeak')}
+            tone="primary"
+          />
+          <ArcMetric
+            label={t(app.locale, 'statStreak')}
+            value={streakProgress}
+            detail={t(app.locale, 'dayStreak', { count: streak })}
+            tone="ember"
+          />
+          <ArcMetric
+            label={t(app.locale, 'dueToday')}
+            value={dueCards === 0 ? 100 : Math.max(0, 100 - Math.min(100, dueCards * 10))}
+            detail={t(app.locale, 'cardsCount', { count: dueCards })}
+            tone="pine"
+          />
+        </section>
 
         <section>
             <div className="mb-2 flex items-end justify-between gap-3">
               <div>
-                <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'quizModes')}</h2>
+                <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'studyModes')}</h2>
               </div>
-              <button type="button" className="text-xs font-semibold text-primary" onClick={() => app.openUpgrade()}>
-                {t(app.locale, 'quizSettings')}
-              </button>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <Link to="/review" className="dashboard-mode"><span>10</span><strong>{t(app.locale, 'quickTen')}</strong></Link>
-              <Link to="/exam" className="dashboard-mode"><span>◎</span><strong>{t(app.locale, 'timedQuiz')}</strong></Link>
-              <Link to="/drills" className="dashboard-mode"><span>↟</span><strong>{t(app.locale, 'levelUp')}</strong></Link>
-              <Link to="/drills" className="dashboard-mode"><span>▧</span><strong>{t(app.locale, 'weakestSubject')}</strong></Link>
-              <Link to="/drills" className="dashboard-mode"><span>×</span><strong>{t(app.locale, 'missedTitle')}</strong></Link>
+              <Link to="/review" className="dashboard-mode"><span>◫</span><strong>{t(app.locale, 'navFlashcards')}</strong></Link>
+              <Link to="/exam" className="dashboard-mode"><span>◎</span><strong>{t(app.locale, 'navExam')}</strong></Link>
+              <Link to="/guide" className="dashboard-mode"><span>▤</span><strong>{t(app.locale, 'navGuide')}</strong></Link>
+              <Link to="/drills" className="dashboard-mode"><span>↟</span><strong>{t(app.locale, 'navDrills')}</strong></Link>
+              <Link to="/readiness" className="dashboard-mode"><span>⌁</span><strong>{t(app.locale, 'navReadiness')}</strong></Link>
               <Link to="/create" className="dashboard-mode"><span>✎</span><strong>{t(app.locale, 'buildOwn')}</strong></Link>
             </div>
           </section>
