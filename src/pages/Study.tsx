@@ -204,24 +204,11 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         </div>
 
         <div className="flip-scene mx-auto mt-5 w-full max-w-xl" aria-live="polite">
-          <div className={cx('flip-inner', flipped && 'is-flipped')}>
+          {flipped ? (
             <button
               type="button"
-              className="flip-face notebook rounded-[1.75rem] px-6 pb-16 pt-6 pl-14 text-left"
-              onClick={() => setFlipped(true)}
-              aria-hidden={flipped}
-              tabIndex={flipped ? -1 : 0}
-            >
-              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'question')}</span>
-              <span className="card-face-text mt-4 block">{item.card.front}</span>
-              <span className="absolute bottom-5 left-14 right-6 text-sm text-muted">{t(app.locale, 'flipHint')}</span>
-            </button>
-            <button
-              type="button"
-              className="flip-face flip-back notebook overflow-auto rounded-[1.75rem] px-6 py-6 pl-14 text-left"
+              className="flashcard-face flashcard-back notebook rounded-[1.75rem] px-6 py-6 pl-14 text-left"
               onClick={() => setFlipped(false)}
-              aria-hidden={!flipped}
-              tabIndex={flipped ? 0 : -1}
             >
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-pine">{t(app.locale, 'answer')}</span>
               <span className="card-face-text mt-4 block">{item.card.back}</span>
@@ -229,7 +216,17 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
                 <span className="mt-4 block rounded-2xl bg-paper/80 p-3 text-sm leading-relaxed text-muted">{item.card.explanation}</span>
               ) : null}
             </button>
-          </div>
+          ) : (
+            <button
+              type="button"
+              className="flashcard-face notebook rounded-[1.75rem] px-6 pb-16 pt-6 pl-14 text-left"
+              onClick={() => setFlipped(true)}
+            >
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'question')}</span>
+              <span className="card-face-text mt-4 block">{item.card.front}</span>
+              <span className="absolute bottom-5 left-14 right-6 text-sm text-muted">{t(app.locale, 'flipHint')}</span>
+            </button>
+          )}
         </div>
 
         {flipped ? (
