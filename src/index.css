@@ -513,11 +513,10 @@ video {
   transform: translateY(-1px);
 }
 
-.dashboard-mode span {
+.dashboard-mode svg {
+  width: 2.25rem;
+  height: 2.25rem;
   color: var(--primary);
-  font-family: var(--font-mono);
-  font-size: 1.25rem;
-  line-height: 1;
 }
 
 .dashboard-mode strong {
@@ -612,6 +611,10 @@ video {
   line-height: 1.15;
 }
 
+.mobile-page-content {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
 @media (min-width: 768px) {
   .flashcard-face {
     height: clamp(19rem, 46vh, 26rem);
@@ -629,6 +632,10 @@ video {
     padding-right: 0.75rem;
     padding-top: 0.75rem;
     padding-bottom: 2.5rem;
+  }
+
+  .page-wide.mobile-page-content {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 
   [data-testid="dashboard"] > section {
@@ -661,6 +668,11 @@ video {
 
   .dashboard-mode strong {
     font-size: 0.75rem;
+  }
+
+  .dashboard-mode svg {
+    width: 2rem;
+    height: 2rem;
   }
 
   .mobile-bottom-nav {
@@ -700,11 +712,9 @@ video {
   }
 
   .mobile-bottom-icon {
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    border-radius: 7px;
+    width: 30px;
+    height: 30px;
+    display: block;
   }
 
   .mobile-bottom-item[aria-current='page'] {
@@ -765,6 +775,12 @@ video {
 
   .modal-scrim {
     align-items: flex-end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mobile-page-content {
+    padding-bottom: 4rem;
   }
 }
 
