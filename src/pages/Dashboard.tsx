@@ -174,6 +174,27 @@ export function Dashboard() {
           <h1 className="display mt-1 text-3xl sm:text-4xl">{greetingName}</h1>
         </section>
 
+        <section className="dashboard-metrics" aria-label={t(app.locale, 'readinessTitle')}>
+          <ArcMetric
+            label={t(app.locale, 'readinessOverall')}
+            value={overallReadiness}
+            detail={overallReadiness >= 80 ? t(app.locale, 'readinessStrong') : t(app.locale, 'readinessWeak')}
+            tone="primary"
+          />
+          <ArcMetric
+            label={t(app.locale, 'statStreak')}
+            value={streakProgress}
+            detail={t(app.locale, 'dayStreak', { count: streak })}
+            tone="ember"
+          />
+          <ArcMetric
+            label={t(app.locale, 'dueToday')}
+            value={dueCards === 0 ? 100 : Math.max(0, 100 - Math.min(100, dueCards * 10))}
+            detail={t(app.locale, 'cardsCount', { count: dueCards })}
+            tone="pine"
+          />
+        </section>
+
         <section>
           <article className="rounded-3xl border border-line bg-card p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t(app.locale, 'questionOfDay')}</p>
@@ -211,27 +232,6 @@ export function Dashboard() {
               <p className="mt-3 text-sm text-muted">{t(app.locale, 'qodEmpty')}</p>
             )}
           </article>
-        </section>
-
-        <section className="dashboard-metrics" aria-label={t(app.locale, 'readinessTitle')}>
-          <ArcMetric
-            label={t(app.locale, 'readinessOverall')}
-            value={overallReadiness}
-            detail={overallReadiness >= 80 ? t(app.locale, 'readinessStrong') : t(app.locale, 'readinessWeak')}
-            tone="primary"
-          />
-          <ArcMetric
-            label={t(app.locale, 'statStreak')}
-            value={streakProgress}
-            detail={t(app.locale, 'dayStreak', { count: streak })}
-            tone="ember"
-          />
-          <ArcMetric
-            label={t(app.locale, 'dueToday')}
-            value={dueCards === 0 ? 100 : Math.max(0, 100 - Math.min(100, dueCards * 10))}
-            detail={t(app.locale, 'cardsCount', { count: dueCards })}
-            tone="pine"
-          />
         </section>
 
         <section>
