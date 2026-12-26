@@ -6,6 +6,7 @@ import { cx } from '../lib/cx'
 import { formatClock } from '../lib/dates'
 import { toMissed } from '../lib/missed'
 import { QUESTION_LIMIT_MS, buildQuiz, scoreQuiz, type QuizAnswer, type QuizQuestion } from '../lib/quiz'
+import { useRevealAction, useScrollPageTop } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { ExamQuestion, Locale } from '../types'
 
@@ -23,6 +24,9 @@ export function Quiz() {
   const [answers, setAnswers] = useState<QuizAnswer[]>([])
   const lock = useRef(false)
   const recorded = useRef(false)
+  const nextButtonRef = useRef<HTMLButtonElement>(null)
+  useScrollPageTop(`${phase}:${index}`, phase === 'ask' || phase === 'done')
+  useRevealAction(phase === 'feedback', nextButtonRef)
   const questions = useMemo(() => {
     if (!deck) return []
     return buildQuiz(
@@ -249,6 +253,7 @@ export function Quiz() {
           {picked !== question.correctChoiceId ? <p className="mt-2 text-sm">{correctChoice?.text}</p> : null}
           <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
           <button
+            ref={nextButtonRef}
             type="button"
             className="btn btn-ink mt-4"
             onClick={() => {

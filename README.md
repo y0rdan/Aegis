@@ -55,3 +55,7 @@ npm run dev
 ```
 
 Vite serves the client and the API plugin. `npm run worker:dev` runs the Worker. `npm run worker:check` is a dry-run deploy.
+
+## iOS
+
+The Capacitor project lives in `ios/`. See `IOS_SETUP.md` for Xcode signing, installing on an iPhone with a free Apple ID, and TestFlight notes.

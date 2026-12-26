@@ -88,6 +88,22 @@ video {
   background: rgba(7, 11, 20, 0.92);
 }
 
+html.native-app,
+html.native-app body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.native-app input,
+html.native-app textarea,
+html.native-app select {
+  font-size: 16px;
+}
+
+html.native-app .site-header {
+  padding-top: env(safe-area-inset-top);
+}
+
 .nav-drawer {
   width: min(21rem, calc(100vw - 2.75rem));
   max-width: 100%;
