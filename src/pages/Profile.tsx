@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
 import { t } from '../i18n'
 import { fetchMe, openPortal, updateAccount, type AccountUser } from '../lib/accountApi'
+import { isNativeIos } from '../lib/nativeApp'
 import { useApp } from '../state/AppState'
 
 export function Profile() {
@@ -89,10 +90,16 @@ export function Profile() {
             </div>
           ) : null}
         </dl>
-        <p className="mt-4 text-sm text-muted">{t(app.locale, 'profileCancelHint')}</p>
-        <button type="button" className={`${primaryBtn} mt-4`} onClick={() => void manageBilling()} disabled={busy}>
-          {isPro ? t(app.locale, 'profileManageBilling') : t(app.locale, 'profileUpgrade')}
-        </button>
+        {isNativeIos() ? (
+          <p className="mt-4 text-sm text-muted">{t(app.locale, 'nativeBillingBody')}</p>
+        ) : (
+          <>
+            <p className="mt-4 text-sm text-muted">{t(app.locale, 'profileCancelHint')}</p>
+            <button type="button" className={`${primaryBtn} mt-4`} onClick={() => void manageBilling()} disabled={busy}>
+              {isPro ? t(app.locale, 'profileManageBilling') : t(app.locale, 'profileUpgrade')}
+            </button>
+          </>
+        )}
       </section>
 
       <section className="notebook rounded-[2rem] px-5 py-6 sm:px-8">

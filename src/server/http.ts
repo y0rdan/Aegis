@@ -4,6 +4,7 @@ import type { ApiEnv } from './guards'
 export const SESSION_COOKIE = 'aegis-academy_session'
 export const SESSION_TTL_SEC = 60 * 60 * 24 * 30
 export const HSTS = 'max-age=31536000; includeSubDomains'
+export const NATIVE_APP_ORIGINS = new Set(['capacitor://localhost', 'ionic://localhost', 'https://localhost'])
 
 export const SECURITY_HEADERS: Record<string, string> = {
   'strict-transport-security': HSTS,
@@ -79,15 +80,34 @@ export function readCookie(header: string | null, name: string): string | null {
   return null
 }
 
-export function sessionCookie(token: string, secure: boolean, maxAge = SESSION_TTL_SEC): string {
-  const parts = [`${SESSION_COOKIE}=${encodeURIComponent(token)}`, 'HttpOnly', 'Path=/', 'SameSite=Lax', `Max-Age=${maxAge}`]
-  if (secure) parts.push('Secure')
+export function isNativeAppOrigin(origin: string | null): boolean {
+  return Boolean(origin && NATIVE_APP_ORIGINS.has(origin))
+}
+
+export function cookieSameSite(request: Request): 'Lax' | 'None' {
+  return isNativeAppOrigin(request.headers.get('origin')) ? 'None' : 'Lax'
+}
+
+export function readBearerToken(request: Request): string | null {
+  const header = request.headers.get('authorization') ?? ''
+  const match = /^Bearer\s+(\S+)/i.exec(header)
+  return match?.[1] ?? null
+}
+
+export function sessionCookie(
+  token: string,
+  secure: boolean,
+  maxAge = SESSION_TTL_SEC,
+  sameSite: 'Lax' | 'None' = 'Lax',
+): string {
+  const parts = [`${SESSION_COOKIE}=${encodeURIComponent(token)}`, 'HttpOnly', 'Path=/', `SameSite=${sameSite}`, `Max-Age=${maxAge}`]
+  if (secure || sameSite === 'None') parts.push('Secure')
   return parts.join('; ')
 }
 
-export function clearSessionCookie(secure: boolean): string {
-  const parts = [`${SESSION_COOKIE}=`, 'HttpOnly', 'Path=/', 'SameSite=Lax', 'Max-Age=0']
-  if (secure) parts.push('Secure')
+export function clearSessionCookie(secure: boolean, sameSite: 'Lax' | 'None' = 'Lax'): string {
+  const parts = [`${SESSION_COOKIE}=`, 'HttpOnly', 'Path=/', `SameSite=${sameSite}`, 'Max-Age=0']
+  if (secure || sameSite === 'None') parts.push('Secure')
   return parts.join('; ')
 }
 
@@ -116,6 +136,7 @@ export function allowedOrigin(request: Request, env: ApiEnv): string | null {
   const configured = env.APP_URL?.trim().replace(/\/$/, '')
   if (origin === selfOrigin) return origin
   if (configured && origin === configured) return origin
+  if (isNativeAppOrigin(origin)) return origin
   return null
 }
 
@@ -148,6 +169,9 @@ export function withCors(response: Response, request: Request, env: ApiEnv): Res
   if (origin) {
     headers.set('access-control-allow-origin', origin)
     headers.set('access-control-allow-credentials', 'true')
+    headers.set('access-control-allow-methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS')
+    headers.set('access-control-allow-headers', 'content-type, authorization')
+    headers.set('access-control-max-age', '86400')
     headers.set('vary', 'Origin')
   }
   applySecurityHeaders(headers)

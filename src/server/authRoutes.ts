@@ -1,7 +1,7 @@
 import { hashPassword, hmacHex, PBKDF2_LEGACY, PBKDF2_TARGET, randomId, randomToken, sha256Hex, verifyPassword } from './crypto'
 import type { ApiEnv } from './guards'
-import { clearSessionCookie, clientIp, cookieSecure, isProduction, json, readCookie, SESSION_COOKIE, sessionSecret, verifySessionToken } from './http'
-import { issueSessionCookie, readUser, slideSession } from './session'
+import { clearSessionCookie, clientIp, cookieSameSite, cookieSecure, isNativeAppOrigin, isProduction, json, sessionSecret, verifySessionToken } from './http'
+import { issueSession, readSessionToken, readUser, slideSession } from './session'
 import type { AppStore, UserRecord } from './store'
 
 export interface AuthLimits {
@@ -88,6 +88,14 @@ export function publicUser(user: { id: string; email: string; plan: 'free' | 'pr
   }
 }
 
+function nativeSessionBody(request: Request, token: string): { sessionToken: string } | Record<string, never> {
+  return isNativeAppOrigin(request.headers.get('origin')) ? { sessionToken: token } : {}
+}
+
+function clearCookieFor(request: Request, env: ApiEnv): string {
+  return clearSessionCookie(cookieSecure(request, env), cookieSameSite(request))
+}
+
 export async function handleAuthRoutes(
   request: Request,
   env: ApiEnv,
@@ -106,12 +114,12 @@ export async function handleAuthRoutes(
 
   if (pathname === '/api/auth/logout' && request.method === 'POST') {
     const secret = sessionSecret(env)
-    const raw = readCookie(request.headers.get('cookie'), SESSION_COOKIE)
+    const raw = readSessionToken(request)
     if (secret && raw) {
       const id = await verifySessionToken(raw, secret)
       if (id) await store.deleteSession(id)
     }
-    return json({ ok: true }, 200, [clearSessionCookie(cookieSecure(request, env))])
+    return json({ ok: true }, 200, [clearCookieFor(request, env)])
   }
 
   if (pathname === '/api/auth/signup' && request.method === 'POST') {
@@ -141,9 +149,9 @@ export async function handleAuthRoutes(
     }
     const result = await store.createUser(user)
     if (result === 'exists') return json({ ok: false, error: 'signup_rejected' }, 400)
-    const cookie = await issueSessionCookie(user.id, request, env, store, now)
-    if (!cookie) return json({ ok: false, error: 'auth_not_configured' }, 503)
-    return json({ ok: true, user: publicUser(user) }, 201, [cookie])
+    const issued = await issueSession(user.id, request, env, store, now)
+    if (!issued) return json({ ok: false, error: 'auth_not_configured' }, 503)
+    return json({ ok: true, user: publicUser(user), ...nativeSessionBody(request, issued.token) }, 201, [issued.cookie])
   }
 
   if (pathname === '/api/auth/login' && request.method === 'POST') {
@@ -178,9 +186,9 @@ export async function handleAuthRoutes(
       }
     }
     await store.deleteUserSessions(user.id)
-    const cookie = await issueSessionCookie(user.id, request, env, store, now)
-    if (!cookie) return json({ ok: false, error: 'auth_not_configured' }, 503)
-    return json({ ok: true, user: publicUser(user) }, 200, [cookie])
+    const issued = await issueSession(user.id, request, env, store, now)
+    if (!issued) return json({ ok: false, error: 'auth_not_configured' }, 503)
+    return json({ ok: true, user: publicUser(user), ...nativeSessionBody(request, issued.token) }, 200, [issued.cookie])
   }
 
   if (pathname === '/api/auth/reset/request' && request.method === 'POST') {
@@ -240,10 +248,10 @@ export async function handleAuthRoutes(
     })
     await store.markResetUsed(reset.id, new Date(now).toISOString())
     await store.deleteUserSessions(user.id)
-    const cookie = await issueSessionCookie(user.id, request, env, store, now)
-    if (!cookie) return json({ ok: false, error: 'auth_not_configured' }, 503)
+    const issued = await issueSession(user.id, request, env, store, now)
+    if (!issued) return json({ ok: false, error: 'auth_not_configured' }, 503)
     const next = await store.findUserById(user.id)
-    return json({ ok: true, user: publicUser(next ?? user) }, 200, [cookie])
+    return json({ ok: true, user: publicUser(next ?? user), ...nativeSessionBody(request, issued.token) }, 200, [issued.cookie])
   }
 
   if (pathname === '/api/account/export' && request.method === 'GET') {
@@ -299,7 +307,7 @@ export async function handleAuthRoutes(
     const valid = await verifyPassword(password, user.passwordHash, user.passwordSalt, user.passwordIterations || PBKDF2_LEGACY)
     if (!valid) return json({ ok: false, error: 'invalid_credentials' }, 401)
     await store.deleteAccount(user.id)
-    return json({ ok: true }, 200, [clearSessionCookie(cookieSecure(request, env))])
+    return json({ ok: true }, 200, [clearCookieFor(request, env)])
   }
 
   return null
