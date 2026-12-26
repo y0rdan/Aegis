@@ -4,6 +4,7 @@ import { t, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
 import { isDue, todayISO } from '../lib/dates'
 import { DAILY_CARD_LIMIT } from '../lib/stats'
+import { useRevealAction, useScrollPageTop } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { Card, Grade } from '../types'
 
@@ -35,7 +36,13 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
   const [last, setLast] = useState<{ grade: Grade; interval: number } | null>(null)
   const [counts, setCounts] = useState({ again: 0, hard: 0, good: 0, easy: 0 })
   const started = useRef(false)
+  const showAnswerRef = useRef<HTMLButtonElement>(null)
+  const ratingsRef = useRef<HTMLDivElement>(null)
   const filter = params.get('cards')
+  const sessionReady = Boolean(queue && queue.length > 0 && !missing && !empty && !done)
+  useScrollPageTop(`${index}:${done ? 'done' : 'card'}`, sessionReady || done)
+  useRevealAction(sessionReady && !flipped, showAnswerRef)
+  useRevealAction(sessionReady && flipped, ratingsRef)
 
   useEffect(() => {
     if (started.current) return
@@ -227,7 +234,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
         </div>
 
         {flipped ? (
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div ref={ratingsRef} className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {grades.map((itemGrade) => (
               <button
                 key={itemGrade.grade}
@@ -241,7 +248,7 @@ export function StudySession({ mode }: { mode: 'deck' | 'review' }) {
             ))}
           </div>
         ) : (
-          <button type="button" className="btn btn-primary btn-block mt-4" onClick={() => setFlipped(true)}>
+          <button ref={showAnswerRef} type="button" className="btn btn-primary btn-block mt-4" onClick={() => setFlipped(true)}>
             {t(app.locale, 'showAnswer')}
           </button>
         )}
