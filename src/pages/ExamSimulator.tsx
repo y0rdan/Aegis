@@ -80,7 +80,7 @@ export function ExamSimulator() {
     const byId = new Map(currentAnswers.map((answer) => [answer.questionId, answer]))
     const filled = currentOrder.map((question) => byId.get(question.id) ?? { questionId: question.id, choiceId: null, correct: false, elapsedMs: limit })
     setAnswers(filled)
-    setPhase('review')
+    setPhase('done')
   }
 
   useEffect(() => {
@@ -216,16 +216,31 @@ export function ExamSimulator() {
 
   if (phase === 'review' || phase === 'done') {
     const correct = answers.filter((answer) => answer.correct).length
+    const percent = answers.length === 0 ? 0 : Math.round((correct / answers.length) * 100)
     return (
       <div data-testid="exam-review" className="space-y-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{mode === 'timed' ? t(app.locale, 'modeTimed') : t(app.locale, 'modePractice')}</p>
         <h1 className="display">{phase === 'done' ? t(app.locale, 'examDone') : t(app.locale, 'examReviewTitle')}</h1>
-        <p className="text-lg font-semibold">{t(app.locale, 'scoreLine', { correct, total: answers.length })}</p>
+        <section className="grid grid-cols-3 gap-2 rounded-3xl border border-line bg-card p-3 text-center">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'examScore')}</p>
+            <p className="mt-1 font-display text-3xl">{percent}%</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'correct')}</p>
+            <p className="mt-1 font-display text-3xl text-pine">{correct}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{t(app.locale, 'incorrect')}</p>
+            <p className="mt-1 font-display text-3xl text-ember">{answers.length - correct}</p>
+          </div>
+        </section>
         {phase === 'done' ? <ReadinessPanel result={readiness} locale={app.locale} attempted /> : null}
         <ol className="space-y-3">
           {order.map((question, questionIndex) => {
             const answer = answers.find((item) => item.questionId === question.id)
             const correctChoice = question.choices.find((choice) => choice.id === question.correctChoiceId)
+            const chosenChoice = question.choices.find((choice) => choice.id === answer?.choiceId)
             return (
               <li key={question.id} className="rounded-3xl border border-line bg-card p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">{question.topic}</p>
@@ -233,7 +248,14 @@ export function ExamSimulator() {
                 <p className={cx('mt-2 text-sm font-semibold', answer?.correct ? 'text-pine' : 'text-ember')}>
                   {answer?.correct ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}
                 </p>
-                {!answer?.correct ? <p className="mt-1 text-sm">{correctChoice?.text}</p> : null}
+                {!answer?.correct ? (
+                  <div className="mt-2 space-y-1 text-sm">
+                    <p><span className="font-semibold text-ember">{t(app.locale, 'yourAnswer')}:</span> {chosenChoice?.text || t(app.locale, 'noAnswer')}</p>
+                    <p><span className="font-semibold text-pine">{t(app.locale, 'correctAnswer')}:</span> {correctChoice?.text}</p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm"><span className="font-semibold text-pine">{t(app.locale, 'correctAnswer')}:</span> {correctChoice?.text}</p>
+                )}
                 <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
               </li>
             )
@@ -309,7 +331,7 @@ export function ExamSimulator() {
             type="button"
             className="btn btn-ink mt-4"
             onClick={() => {
-              if (index + 1 >= order.length) setPhase('review')
+              if (index + 1 >= order.length) setPhase('done')
               else {
                 lock.current = false
                 started.current = Date.now()
