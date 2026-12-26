@@ -8,6 +8,7 @@ import { toMissed } from '../lib/missed'
 import { calculateReadiness, readinessKey, type ReadinessResult } from '../lib/readiness'
 import { seededShuffle } from '../lib/seed'
 import { ensurePack } from '../lib/studyPack'
+import { useRevealAction, useScrollPageTop } from '../lib/useActionScroll'
 import { CertBadge } from '../components/ui'
 import { useApp } from '../state/AppState'
 import type { ExamMode, ExamQuestion } from '../types'
@@ -40,6 +41,9 @@ export function ExamSimulator() {
   const started = useRef(0)
   const recorded = useRef(false)
   const lock = useRef(false)
+  const nextButtonRef = useRef<HTMLButtonElement>(null)
+  useScrollPageTop(`${mode ?? 'setup'}:${phase}:${index}`, Boolean(mode) && (phase === 'ask' || phase === 'review' || phase === 'done'))
+  useRevealAction(phase === 'feedback', nextButtonRef)
 
   const readiness = useMemo(() => {
     if (!deck || !pack) return null
@@ -328,6 +332,7 @@ export function ExamSimulator() {
           <p className="font-semibold">{picked === question.correctChoiceId ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}</p>
           <p className="mt-2 text-sm leading-relaxed text-muted">{question.explanation}</p>
           <button
+            ref={nextButtonRef}
             type="button"
             className="btn btn-ink mt-4"
             onClick={() => {

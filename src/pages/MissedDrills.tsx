@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { t } from '../i18n'
 import { cx } from '../lib/cx'
 import { advanceDrillQueue, buildDrillQueue, toMissed } from '../lib/missed'
 import { calculateReadiness } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
+import { useRevealAction, useScrollPageTop } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
 import type { DrillItem } from '../lib/missed'
 
@@ -43,16 +44,22 @@ export function MissedDrills() {
     [app.decks.length, app.progress.masteredIds?.length, app.progress.missed?.length],
   )
   const [queue, setQueue] = useState<DrillItem[]>(initial)
+  const nextButtonRef = useRef<HTMLButtonElement>(null)
+  const roundStarted = useRef(false)
   useEffect(() => {
+    if (roundStarted.current) return
     setQueue(initial)
     setPicked(null)
     setNote(null)
   }, [initial])
   const item = queue[0]
   const done = queue.length === 0
+  useScrollPageTop(item?.key ?? 'done')
+  useRevealAction(note !== null, nextButtonRef)
 
   const answer = (choiceId: string) => {
     if (!item || picked) return
+    roundStarted.current = true
     const correct = choiceId === item.question.correctChoiceId
     setPicked(choiceId)
     setNote(correct ? 'correct' : 'again')
@@ -105,6 +112,7 @@ export function MissedDrills() {
               <p className="font-semibold">{note === 'correct' ? t(app.locale, 'drillCorrect') : t(app.locale, 'drillAgain')}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted">{item.question.explanation}</p>
               <button
+                ref={nextButtonRef}
                 type="button"
                 className="btn btn-ink mt-4"
                 onClick={() => {
