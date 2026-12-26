@@ -8,14 +8,18 @@ import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/jetbrains-mono/500.css'
 import { App } from './App'
+import { isNativeApp } from './lib/nativeApp'
+import { bootNativeShell } from './lib/nativeShell'
 import { AppProvider } from './state/AppState'
 import './index.css'
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined)
   })
 }
+
+void bootNativeShell()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

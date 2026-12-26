@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
 import { openPortal, startCheckout } from '../lib/accountApi'
+import { isNativeIos } from '../lib/nativeApp'
 import { DEFAULT_PRICE_ID, priceCards, type PriceId } from '../lib/pricing'
 import { useApp } from '../state/AppState'
 import { CheckIcon, primaryBtn, secondaryBtn } from './ui'
@@ -31,6 +32,32 @@ export function UpgradeModal() {
   }, [upgradeOpen, upgradePrice, closeUpgrade])
 
   if (!upgradeOpen) return null
+
+  if (isNativeIos()) {
+    return (
+      <div className="modal-scrim fixed inset-0 z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={closeUpgrade}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="upgrade-title"
+          className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p id="upgrade-title" className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">
+                {t(locale, 'nativeBillingTitle')}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{t(locale, 'nativeBillingBody')}</p>
+            </div>
+            <button type="button" className={secondaryBtn} onClick={closeUpgrade}>
+              {t(locale, 'close')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const checkout = async () => {
     if (session.mode !== 'account') {

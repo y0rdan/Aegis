@@ -5,6 +5,7 @@ import { SAMPLE_NOTES_EN, SAMPLE_NOTES_ES } from '../data/samples'
 import { t, type MessageKey } from '../i18n'
 import { fetchHealth, generateDeck } from '../lib/clientApi'
 import { cx } from '../lib/cx'
+import { isNativeIos } from '../lib/nativeApp'
 import { todayISO } from '../lib/dates'
 import { uid } from '../lib/ids'
 import { canCreateDeck } from '../lib/limits'
@@ -400,10 +401,10 @@ export function CreateDeck() {
               </li>
             ))}
           </ol>
-          {blocked ? <p className="text-sm font-medium text-ember-deep">{t(app.locale, 'overLimitBody')}</p> : null}
+          {blocked ? <p className="text-sm font-medium text-ember-deep">{t(app.locale, isNativeIos() ? 'nativeDeckLimit' : 'overLimitBody')}</p> : null}
           <div className="flex flex-wrap gap-3">
             <button type="button" className={primaryBtn} onClick={() => void save()}>
-              {blocked ? t(app.locale, 'upgradeToSave') : t(app.locale, 'saveDeck')}
+              {blocked ? t(app.locale, isNativeIos() ? 'nativeDeckLimit' : 'upgradeToSave') : t(app.locale, 'saveDeck')}
             </button>
             <button type="button" className={secondaryBtn} onClick={() => setDraft(null)}>
               {t(app.locale, 'startOver')}
