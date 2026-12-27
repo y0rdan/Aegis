@@ -35,6 +35,7 @@ export function Profile() {
   }
 
   const isPro = user?.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(user.planStatus)
+  const isTrial = isPro && user?.planStatus === 'trialing'
   const save = async () => {
     setBusy(true)
     setMessage('')
@@ -79,11 +80,11 @@ export function Profile() {
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-line bg-card p-4">
             <dt className="text-sm text-muted">{t(app.locale, 'profileStatus')}</dt>
-            <dd className="mt-1 font-semibold">{isPro ? t(app.locale, 'profileMemberPro') : t(app.locale, 'profileMemberFree')}</dd>
+            <dd className="mt-1 font-semibold">{isTrial ? t(app.locale, 'profileMemberTrial') : isPro ? t(app.locale, 'profileMemberPro') : t(app.locale, 'profileMemberFree')}</dd>
           </div>
           {isPro ? (
             <div className="rounded-2xl border border-line bg-card p-4">
-              <dt className="text-sm text-muted">{t(app.locale, 'profileRenewal')}</dt>
+              <dt className="text-sm text-muted">{t(app.locale, isTrial ? 'profileTrialEnds' : 'profileRenewal')}</dt>
               <dd className="mt-1 font-semibold">
                 {user?.currentPeriodEnd ? new Date(user.currentPeriodEnd).toLocaleDateString(app.locale) : user?.planStatus ?? ''}
               </dd>

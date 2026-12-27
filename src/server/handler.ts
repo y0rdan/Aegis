@@ -133,7 +133,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       const status = await store.claimStripeEvent(id, type, new Date(now).toISOString())
       if (status === 'duplicate') return json({ ok: true, received: true, duplicate: true, charged: false })
       try {
-        await applyStripeEvent(store, { id, type, data: event.data }, now)
+        await applyStripeEvent(store, { id, type, data: event.data }, now, { env, fetchImpl })
       } catch (error) {
         await store.releaseStripeEvent(id)
         throw error
@@ -161,7 +161,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       const status = await store.claimStripeEvent(id, type, new Date(now).toISOString())
       if (status === 'duplicate') return json({ ok: true, received: true, duplicate: true, charged: false })
       try {
-        await applyStripeEvent(store, { id, type, data: event.data }, now)
+        await applyStripeEvent(store, { id, type, data: event.data }, now, { env, fetchImpl })
       } catch (error) {
         await store.releaseStripeEvent(id)
         throw error

@@ -270,13 +270,20 @@ describe('billing', () => {
       { store, now: () => now },
     )
     let checkoutBody = ''
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'cus_123' }), { status: 200 }))
-      .mockImplementationOnce(async (_url: string, init?: RequestInit) => {
-        checkoutBody = String(init?.body ?? '')
-        return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/test' }), { status: 200 })
-      })
+    const fetchImpl = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url)
+      if (path.includes('/v1/prices/')) {
+        return new Response(JSON.stringify({ id: 'price_semester', type: 'recurring', recurring: { interval: 'month', interval_count: 4 } }), { status: 200 })
+      }
+      if (path.includes('/v1/subscriptions?')) {
+        return new Response(JSON.stringify({ object: 'list', data: [] }), { status: 200 })
+      }
+      if (path.endsWith('/v1/customers')) {
+        return new Response(JSON.stringify({ id: 'cus_123' }), { status: 200 })
+      }
+      checkoutBody = String(init?.body ?? '')
+      return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/test' }), { status: 200 })
+    })
     const response = await handleApi(
       new Request('http://aegis-academy.test/api/billing/checkout', {
         method: 'POST',
