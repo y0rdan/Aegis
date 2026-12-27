@@ -15,7 +15,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
   terms: {
     en: {
       title: 'Terms of Service',
-      updated: 'December 18, 2026',
+      updated: 'December 27, 2026',
       sections: [
         {
           heading: 'The service',
@@ -31,13 +31,13 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Plans',
-          body: 'The free plan is $0. Pro subscriptions are billed through Stripe. Checkout does not create a charge unless the Stripe payment is completed.',
+          body: 'The free plan is $0. Eligible recurring Pro plans start with a 7-day free trial. Checkout collects a payment method, and Stripe charges that method for the chosen plan after 7 days unless you cancel. One trial is available per account.',
         },
       ],
     },
     es: {
       title: 'Términos del servicio',
-      updated: '18 de diciembre de 2026',
+      updated: '27 de diciembre de 2026',
       sections: [
         {
           heading: 'El servicio',
@@ -53,7 +53,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Planes',
-          body: 'El plan gratis cuesta $0. Pro se cobra con Stripe cuando la facturación está configurada. Hasta entonces el pago no genera un cargo. La vista previa local no cobra y está apagada en producción salvo que se active a propósito.',
+          body: 'El plan gratis cuesta $0. Los planes Pro recurrentes elegibles empiezan con 7 días de prueba gratis. El pago pide un método de pago y Stripe cobra ese método por el plan elegido después de 7 días si no cancelas. Hay una prueba por cuenta.',
         },
       ],
     },
@@ -115,7 +115,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
   refunds: {
     en: {
       title: 'Refunds and billing',
-      updated: 'December 18, 2026',
+      updated: 'December 27, 2026',
       sections: [
         {
           heading: 'When billing is off',
@@ -123,7 +123,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Subscriptions',
-          body: 'Pro renews monthly or yearly through Stripe, or as a semester pass when that price is configured. You can cancel in the billing portal. Access continues until the end of the period already paid.',
+          body: 'Pro renews monthly or yearly through Stripe, or as a semester pass when that price is configured. Eligible recurring plans include a 7-day free trial; billing starts after 7 days unless you cancel. You can cancel in the billing portal. After a paid period starts, access continues until the end of the period already paid. Canceling during the trial avoids the first charge.',
         },
         {
           heading: 'Refunds',
@@ -133,7 +133,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
     },
     es: {
       title: 'Reembolsos y facturación',
-      updated: '18 de diciembre de 2026',
+      updated: '27 de diciembre de 2026',
       sections: [
         {
           heading: 'Cuando la facturación está apagada',
@@ -141,7 +141,7 @@ const docs: Record<'terms' | 'privacy' | 'refunds', Record<Locale, LegalDoc>> = 
         },
         {
           heading: 'Suscripciones',
-          body: 'Pro se renueva cada mes o cada año con Stripe, o como pase de semestre cuando ese precio está configurado. Puedes cancelar en el portal de facturación. El acceso sigue hasta el fin del periodo ya pagado.',
+          body: 'Pro se renueva cada mes o cada año con Stripe, o como pase de semestre cuando ese precio está configurado. Los planes recurrentes elegibles incluyen 7 días de prueba gratis; el cobro empieza después de 7 días si no cancelas. Puedes cancelar en el portal de facturación. Cuando ya empezó un periodo pagado, el acceso sigue hasta el fin de ese periodo. Si cancelas durante la prueba, no se hace el primer cargo.',
         },
         {
           heading: 'Reembolsos',
