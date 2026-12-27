@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../i18n'
-import { openPortal, startCheckout } from '../lib/accountApi'
+import { fetchMe, openPortal, startCheckout } from '../lib/accountApi'
 import { isNativeIos } from '../lib/nativeApp'
 import { DEFAULT_PRICE_ID, priceCards, type PriceId } from '../lib/pricing'
 import { useApp } from '../state/AppState'
@@ -11,6 +11,7 @@ const features = ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4'] as
 
 export function UpgradeModal() {
   const { upgradeOpen, upgradePrice, closeUpgrade, locale, plan, session, openAuth } = useApp()
+  const [trialEligible, setTrialEligible] = useState(true)
   const [selected, setSelected] = useState<PriceId>(upgradePrice || DEFAULT_PRICE_ID)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -19,6 +20,13 @@ export function UpgradeModal() {
     if (!upgradeOpen) return
     setSelected(upgradePrice || DEFAULT_PRICE_ID)
     setNote(null)
+    if (session.mode === 'account') {
+      void fetchMe().then((account) => {
+        setTrialEligible(account?.trialEligible !== false)
+      })
+    } else {
+      setTrialEligible(true)
+    }
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (event: KeyboardEvent) => {
@@ -29,7 +37,7 @@ export function UpgradeModal() {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
     }
-  }, [upgradeOpen, upgradePrice, closeUpgrade])
+  }, [upgradeOpen, upgradePrice, closeUpgrade, session.mode])
 
   if (!upgradeOpen) return null
 
@@ -87,7 +95,12 @@ export function UpgradeModal() {
       openAuth('signin')
       return
     }
-    setNote(t(locale, result.error === 'price_unavailable' ? 'priceUnavailable' : 'billingDisabled'))
+    setNote(
+      t(
+        locale,
+        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'billingRetry' : 'billingDisabled',
+      ),
+    )
   }
 
   return (
@@ -105,6 +118,9 @@ export function UpgradeModal() {
               {t(locale, 'modalTitle')}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted">{t(locale, 'modalBody')}</p>
+            {trialEligible && plan !== 'pro' ? (
+              <p className="mt-2 text-sm font-semibold text-ink">{t(locale, 'trialNote')}</p>
+            ) : null}
           </div>
           <button type="button" className={secondaryBtn} onClick={closeUpgrade}>
             {t(locale, 'close')}
@@ -156,7 +172,13 @@ export function UpgradeModal() {
         </ul>
         <div className="mt-4 grid gap-2">
           <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
-            {busy ? t(locale, 'checkoutWorking') : plan === 'pro' && session.mode === 'account' ? t(locale, 'manageBilling') : t(locale, 'checkout')}
+            {busy
+              ? t(locale, 'checkoutWorking')
+              : plan === 'pro' && session.mode === 'account'
+                ? t(locale, 'manageBilling')
+                : trialEligible
+                  ? t(locale, 'checkoutTrial')
+                  : t(locale, 'checkout')}
           </button>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted" role="status">

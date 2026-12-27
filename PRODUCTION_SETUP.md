@@ -88,7 +88,7 @@ Passwords are PBKDF2-SHA256. New hashes request 600,000 iterations. Deployed Wor
    - URL: `https://<your-worker-host>/api/billing/webhook`
    - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
 4. Copy the endpoint signing secret to `STRIPE_WEBHOOK_SECRET`.
-5. Sign up in the app, choose a plan, and pay with Stripe’s test card `4242 4242 4242 4242`. The webhook sets `plan=pro` on that user. No live charge happens while the secret key starts with `sk_test_`.
+5. Sign up in the app, choose a plan, and pay with Stripe’s test card `4242 4242 4242 4242`. Eligible first-time recurring checkouts start a 7-day trial (`trial_period_days`) and still collect a payment method. The webhook sets `plan=pro` with status `trialing` until the trial converts. No live charge happens while the secret key starts with `sk_test_`. A one-time Stripe price is left without a trial.
 6. To go live, repeat the price and webhook setup in live mode and replace the secrets with live values. Keep `charged` behavior on Stripe’s side; Aegis Academy never stores card numbers.
 
 Free accounts: 2 decks you create, 20,000 characters per generation, 30 model generations per UTC month. Pro: no deck cap, 80,000 characters, 400 model generations per UTC month. Past those model quotas, Aegis Academy still builds cards with the local extractor.

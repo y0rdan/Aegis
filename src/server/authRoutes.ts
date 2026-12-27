@@ -1,3 +1,4 @@
+import { trialEligibleFromUser } from './billing'
 import { hashPassword, hmacHex, PBKDF2_LEGACY, PBKDF2_TARGET, randomId, randomToken, sha256Hex, verifyPassword } from './crypto'
 import type { ApiEnv } from './guards'
 import { clearSessionCookie, clientIp, cookieSameSite, cookieSecure, isNativeAppOrigin, isProduction, json, sessionSecret, verifySessionToken } from './http'
@@ -78,13 +79,21 @@ async function limitAuth(request: Request, env: ApiEnv, store: AppStore, limits:
   return json({ ok: false, error: 'rate_limited', retryAfterSec: hit.retryAfterSec }, 429)
 }
 
-export function publicUser(user: { id: string; email: string; plan: 'free' | 'pro'; planStatus: string; currentPeriodEnd: string | null }) {
+export function publicUser(user: {
+  id: string
+  email: string
+  plan: 'free' | 'pro'
+  planStatus: string
+  currentPeriodEnd: string | null
+  stripeSubscriptionId?: string | null
+}) {
   return {
     id: user.id,
     email: user.email,
     plan: user.plan,
     planStatus: user.planStatus,
     currentPeriodEnd: user.currentPeriodEnd,
+    trialEligible: trialEligibleFromUser(user),
   }
 }
 
