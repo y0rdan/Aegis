@@ -57,6 +57,28 @@ describe('deck generation fallback', () => {
     if (result.ok) expect(result.cards).toHaveLength(0)
   })
 
+  it('forwards the deck name and certification to the model', async () => {
+    const completeWithLlm = async (input: { text: string; language: 'en' | 'es'; title?: string; cert?: string }) => {
+      expect(input.title).toBe('sc-100')
+      expect(input.cert).toBe('SC-100')
+      return {
+        title: 'sc-100',
+        cards: [
+          { front: 'What is phishing?', back: 'A social engineering attack', explanation: 'From the notes.' },
+          { front: 'What is MFA?', back: 'More than one authentication factor', explanation: 'From the notes.' },
+          { front: 'What is a firewall?', back: 'A control that filters traffic', explanation: 'From the notes.' },
+        ],
+      }
+    }
+    const result = await buildGeneration(
+      { sourceType: 'notes', language: 'en', text: SAMPLE_NOTES_EN, title: 'sc-100', cert: 'SC-100' },
+      { completeWithLlm },
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.fallback).toBe(false)
+  })
+
   it('falls back locally when the model throws', async () => {
     const result = await buildGeneration(
       { sourceType: 'notes', language: 'en', text: notes, title: 'Cell biology' },

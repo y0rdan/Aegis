@@ -151,15 +151,64 @@ export const CERTIFICATIONS: readonly Certification[] = [
     ],
   },
 ]
-const CODES = new Set(CERTIFICATIONS.map((item) => item.code))
+const MATCH_ALIASES: Record<string, readonly string[]> = {
+  CISSP: ['cissp'],
+  'SY0-701': ['sy0-701', 'sy0701', 'security+', 'security plus', 'comptia security+', 'comptia security plus'],
+  'CySA+': ['cysa+', 'cysa plus', 'comptia cysa+', 'cs0-003'],
+  'Network+': ['network+', 'network plus', 'comptia network+'],
+  CEH: ['ceh', 'certified ethical hacker'],
+  'SC-200': ['sc-200', 'sc200'],
+  'SC-300': ['sc-300', 'sc300'],
+  'SC-100': ['sc-100', 'sc100'],
+  'AZ-500': ['az-500', 'az500'],
+  'AWS-SEC': ['aws-sec', 'aws security specialty', 'aws security'],
+  GOOGLE: ['google cybersecurity', 'google cyber security'],
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function labelHasTerm(label: string, term: string): boolean {
+  const needle = term.trim().toLowerCase()
+  if (!needle) return false
+  const pattern = new RegExp(`(?:^|[^a-z0-9+])${escapeRegExp(needle)}(?:$|[^a-z0-9+])`, 'i')
+  return pattern.test(label)
+}
+
 export function certByCode(code: string | null | undefined): Certification | null {
   if (!code) return null
-  return CERTIFICATIONS.find((item) => item.code === code) ?? null
+  const clean = code.trim().toLowerCase()
+  if (!clean) return null
+  return CERTIFICATIONS.find((item) => item.code.toLowerCase() === clean) ?? null
 }
 export function normalizeCert(code: unknown): string {
   if (typeof code !== 'string') return ''
-  const clean = code.trim()
-  return CODES.has(clean) ? clean : ''
+  return certByCode(code)?.code ?? ''
+}
+const LABEL_CODE_SKIP = new Set(['GOOGLE'])
+
+export function matchCertFromLabel(label: unknown): string {
+  if (typeof label !== 'string') return ''
+  const clean = label.trim()
+  if (!clean) return ''
+  const exact = normalizeCert(clean)
+  if (exact && !LABEL_CODE_SKIP.has(exact)) return exact
+  const terms: Array<{ code: string; term: string }> = []
+  for (const cert of CERTIFICATIONS) {
+    if (!LABEL_CODE_SKIP.has(cert.code)) terms.push({ code: cert.code, term: cert.code })
+    terms.push({ code: cert.code, term: cert.name })
+    terms.push({ code: cert.code, term: cert.nameEs })
+    for (const alias of MATCH_ALIASES[cert.code] ?? []) terms.push({ code: cert.code, term: alias })
+  }
+  terms.sort((left, right) => right.term.length - left.term.length)
+  for (const item of terms) {
+    if (labelHasTerm(clean, item.term)) return item.code
+  }
+  return ''
+}
+export function resolveGenerationCert(cert: unknown, title?: unknown): string {
+  return normalizeCert(cert) || matchCertFromLabel(cert) || matchCertFromLabel(title)
 }
 export function domainLabel(item: ExamDomain, locale: Locale): string {
   return locale === 'es' ? item.nameEs : item.name
