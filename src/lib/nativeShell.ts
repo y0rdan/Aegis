@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
-import { Keyboard } from '@capacitor/keyboard'
+import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { StatusBar, Style } from '@capacitor/status-bar'
 
@@ -19,6 +19,7 @@ export async function bootNativeShell(): Promise<void> {
   }
 
   try {
+    await Keyboard.setResizeMode({ mode: KeyboardResize.Native })
     await Keyboard.setAccessoryBarVisible({ isVisible: true })
     await Keyboard.setScroll({ isDisabled: false })
   } catch {

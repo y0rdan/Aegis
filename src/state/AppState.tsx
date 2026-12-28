@@ -4,6 +4,7 @@ import { createSeed } from '../data/samples'
 import { fetchMe, syncGuest, signOut as apiSignOut, type AccountUser } from '../lib/accountApi'
 import { nextStreak, todayISO } from '../lib/dates'
 import { DeckLimitError, assertCanAdd } from '../lib/limits'
+import { accountHasProAccess, clearCheckoutIntent, readCheckoutIntent, rememberCheckoutIntent } from '../lib/checkoutIntent'
 import { DEFAULT_PRICE_ID, type PriceId } from '../lib/pricing'
 import { clearMissed, recordMisses } from '../lib/missed'
 import { gradeCard } from '../lib/sm2'
@@ -34,12 +35,15 @@ interface AppValue {
   plan: Plan
   upgradeOpen: boolean
   upgradePrice: PriceId
+  resumeCheckout: boolean
   authOpen: boolean
   authView: AuthView
   resetToken: string
   notice: string | null
   openUpgrade: (priceId?: PriceId) => void
   closeUpgrade: () => void
+  rememberCheckout: (priceId: PriceId) => void
+  clearResumeCheckout: () => void
   openAuth: (view?: AuthView, token?: string) => void
   closeAuth: () => void
   clearNotice: () => void
@@ -94,6 +98,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [upgradePrice, setUpgradePrice] = useState<PriceId>(DEFAULT_PRICE_ID)
+  const [resumeCheckout, setResumeCheckout] = useState(false)
+  const pendingCheckoutRef = useRef<PriceId | null>(readCheckoutIntent())
   const [authOpen, setAuthOpen] = useState(false)
   const [authView, setAuthView] = useState<AuthView>('signin')
   const [resetToken, setResetToken] = useState('')
@@ -190,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setNotice(synced.skipped > 0 ? `partial:${synced.imported}:${synced.skipped}` : synced.imported > 0 ? 'synced' : null)
     }
     const repo = new AccountRepository()
-    const pro = user.plan === 'pro' && ['active', 'trialing', 'past_due'].includes(user.planStatus)
+    const pro = accountHasProAccess(user)
     repo.setPlan(pro ? 'pro' : 'free')
     const loaded = hydrate(await repo.load())
     loaded.settings.language = snapshotRef.current?.settings.language ?? loaded.settings.language
@@ -200,6 +206,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSession({ userId: user.id, email: user.email, mode: 'account', plan: loaded.settings.plan, planStatus: user.planStatus })
     commit(loaded)
     setAuthOpen(false)
+    const pending = pendingCheckoutRef.current ?? readCheckoutIntent()
+    pendingCheckoutRef.current = null
+    clearCheckoutIntent()
+    if (pending && !pro) {
+      setUpgradePrice(pending)
+      setUpgradeOpen(true)
+      setResumeCheckout(true)
+    } else {
+      setResumeCheckout(false)
+    }
   }
 
   const signOutAccount = async () => {
@@ -211,6 +227,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSession(guestSession())
     commit(loaded)
     setAuthOpen(false)
+    pendingCheckoutRef.current = null
+    clearCheckoutIntent()
+    setResumeCheckout(false)
+    setUpgradeOpen(false)
   }
 
   const addDeck = async (deck: Deck): Promise<'ok' | 'limit'> => {
@@ -357,6 +377,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     plan,
     upgradeOpen,
     upgradePrice,
+    resumeCheckout,
     authOpen,
     authView,
     resetToken,
@@ -366,7 +387,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUpgradePrice(priceId ?? DEFAULT_PRICE_ID)
       setUpgradeOpen(true)
     },
-    closeUpgrade: () => setUpgradeOpen(false),
+    closeUpgrade: () => {
+      setUpgradeOpen(false)
+      setResumeCheckout(false)
+    },
+    rememberCheckout: (priceId: PriceId) => {
+      pendingCheckoutRef.current = priceId
+      rememberCheckoutIntent(priceId)
+      setUpgradePrice(priceId)
+    },
+    clearResumeCheckout: () => setResumeCheckout(false),
     openAuth: (view: AuthView = 'signin', token = '') => {
       setAuthView(view)
       setResetToken(token)

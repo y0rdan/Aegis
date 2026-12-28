@@ -105,4 +105,19 @@ describe('native iOS API access', () => {
     expect(response.headers.get('access-control-allow-credentials')).toBe('true')
     expect(response.headers.get('access-control-allow-headers')).toContain('authorization')
   })
+
+  it('keeps /api/health CORS working for the Capacitor origin', async () => {
+    const response = await worker.fetch(
+      new Request('https://aegis-academy.yordan-borges.workers.dev/api/health', {
+        headers: { origin: 'capacitor://localhost' },
+      }),
+      { APP_ENV: 'production', APP_URL: 'https://aegis-academy.yordan-borges.workers.dev', LLM_API_KEY: 'secret' },
+    )
+    expect(response.status).toBe(200)
+    expect(response.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
+    expect(response.headers.get('access-control-allow-credentials')).toBe('true')
+    const body = (await response.json()) as Record<string, unknown>
+    expect(body).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+    expect(JSON.stringify(body)).not.toContain('secret')
+  })
 })

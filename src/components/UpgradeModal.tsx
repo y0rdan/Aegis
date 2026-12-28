@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '../i18n'
 import { fetchMe, openPortal, startCheckout } from '../lib/accountApi'
 import { isNativeIos } from '../lib/nativeApp'
@@ -10,14 +10,69 @@ import { cx } from '../lib/cx'
 const features = ['proFeature1', 'proFeature2', 'proFeature5', 'proFeature3', 'proFeature4'] as const
 
 export function UpgradeModal() {
-  const { upgradeOpen, upgradePrice, closeUpgrade, locale, plan, session, openAuth } = useApp()
+  const {
+    upgradeOpen,
+    upgradePrice,
+    resumeCheckout,
+    closeUpgrade,
+    locale,
+    plan,
+    session,
+    openAuth,
+    rememberCheckout,
+    clearResumeCheckout,
+  } = useApp()
   const [trialEligible, setTrialEligible] = useState(true)
   const [selected, setSelected] = useState<PriceId>(upgradePrice || DEFAULT_PRICE_ID)
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const resumedRef = useRef(false)
+
+  const checkout = async (priceId: PriceId = selected) => {
+    if (isNativeIos()) return
+    if (session.mode !== 'account') {
+      rememberCheckout(priceId)
+      closeUpgrade()
+      openAuth('signin')
+      return
+    }
+    setBusy(true)
+    setNote(null)
+    if (plan === 'pro' && session.mode === 'account') {
+      const portal = await openPortal()
+      setBusy(false)
+      if (portal.ok) {
+        window.location.assign(portal.url)
+        return
+      }
+      setNote(t(locale, portal.error === 'billing_disabled' ? 'billingDisabled' : 'authGeneric'))
+      return
+    }
+    const result = await startCheckout(priceId)
+    setBusy(false)
+    if (result.ok) {
+      window.location.assign(result.url)
+      return
+    }
+    if (result.error === 'unauthorized') {
+      rememberCheckout(priceId)
+      closeUpgrade()
+      openAuth('signin')
+      return
+    }
+    setNote(
+      t(
+        locale,
+        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'billingRetry' : 'billingDisabled',
+      ),
+    )
+  }
 
   useEffect(() => {
-    if (!upgradeOpen) return
+    if (!upgradeOpen) {
+      resumedRef.current = false
+      return
+    }
     setSelected(upgradePrice || DEFAULT_PRICE_ID)
     setNote(null)
     if (session.mode === 'account') {
@@ -39,6 +94,24 @@ export function UpgradeModal() {
     }
   }, [upgradeOpen, upgradePrice, closeUpgrade, session.mode])
 
+  useEffect(() => {
+    if (!upgradeOpen || !resumeCheckout || resumedRef.current) return
+    if (isNativeIos()) {
+      clearResumeCheckout()
+      closeUpgrade()
+      return
+    }
+    if (session.mode !== 'account') return
+    if (plan === 'pro') {
+      clearResumeCheckout()
+      closeUpgrade()
+      return
+    }
+    resumedRef.current = true
+    clearResumeCheckout()
+    void checkout(upgradePrice || selected)
+  }, [upgradeOpen, resumeCheckout, session.mode, plan, upgradePrice, selected, clearResumeCheckout, closeUpgrade])
+
   if (!upgradeOpen) return null
 
   if (isNativeIos()) {
@@ -48,7 +121,7 @@ export function UpgradeModal() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="upgrade-title"
-          className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+          className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex items-start justify-between gap-4">
@@ -67,49 +140,13 @@ export function UpgradeModal() {
     )
   }
 
-  const checkout = async () => {
-    if (session.mode !== 'account') {
-      closeUpgrade()
-      openAuth('signin')
-      return
-    }
-    setBusy(true)
-    if (plan === 'pro' && session.mode === 'account') {
-      const portal = await openPortal()
-      setBusy(false)
-      if (portal.ok) {
-        window.location.assign(portal.url)
-        return
-      }
-      setNote(t(locale, portal.error === 'billing_disabled' ? 'billingDisabled' : 'authGeneric'))
-      return
-    }
-    const result = await startCheckout(selected)
-    setBusy(false)
-    if (result.ok) {
-      window.location.assign(result.url)
-      return
-    }
-    if (result.error === 'unauthorized') {
-      closeUpgrade()
-      openAuth('signin')
-      return
-    }
-    setNote(
-      t(
-        locale,
-        result.error === 'price_unavailable' ? 'priceUnavailable' : result.error === 'retry' || result.error === 'failed' ? 'billingRetry' : 'billingDisabled',
-      ),
-    )
-  }
-
   return (
     <div className="modal-scrim fixed inset-0 z-50 flex items-end justify-center bg-ink/45 sm:items-center" onClick={closeUpgrade}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="upgrade-title"
-        className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+        className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -170,6 +207,11 @@ export function UpgradeModal() {
             </li>
           ))}
         </ul>
+        {note ? (
+          <p className="banner banner-error mt-4" role="alert">
+            {note}
+          </p>
+        ) : null}
         <div className="mt-4 grid gap-2">
           <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
             {busy
@@ -182,7 +224,7 @@ export function UpgradeModal() {
           </button>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
-          {note ?? t(locale, 'finePrint')}
+          {t(locale, 'finePrint')}
         </p>
       </div>
     </div>

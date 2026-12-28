@@ -176,7 +176,7 @@ describe('local study guide and exam extractor', () => {
     )
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.error).toBe('captions')
+    expect(result.error).toBe('disabled')
     expect(result).not.toHaveProperty('cards')
   })
 })
