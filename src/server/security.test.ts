@@ -29,7 +29,7 @@ describe('transport and browser guards', () => {
     expect(wranglerConfig).toMatch(/run_worker_first\s*=\s*true/)
     expect(wranglerConfig).not.toMatch(/run_worker_first\s*=\s*\[/)
     expect(wranglerConfig).toContain('LLM_API_URL = "https://openrouter.ai/api/v1/chat/completions"')
-    expect(wranglerConfig).toContain('LLM_MODEL = "openrouter/free"')
+    expect(wranglerConfig).toContain('LLM_MODEL = "deepseek/deepseek-v4.1-flash"')
 
     const assets = {
       fetch: async () => new Response('<html></html>', { headers: { 'content-type': 'text/html' } }),
@@ -75,15 +75,19 @@ describe('transport and browser guards', () => {
 
   it('does not advertise Stripe or health configuration', async () => {
     const health = await handleApi(new Request('http://aegis-academy.test/api/health'), { LLM_API_KEY: 'secret', APP_ENV: 'production' })
-    expect(await health.json()).toEqual({ ok: true })
+    const healthBody = (await health.json()) as Record<string, unknown>
+    expect(healthBody).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+    expect(JSON.stringify(healthBody)).not.toContain('secret')
     expect(health.headers.get('strict-transport-security')).toBe(HSTS)
     const checkout = await handleApi(
       new Request('http://aegis-academy.test/api/checkout', { method: 'POST', body: JSON.stringify({ priceId: 'monthly' }) }),
       { STRIPE_SECRET_KEY: 'sk_test_secret' },
     )
     const body = (await checkout.json()) as Record<string, unknown>
+    expect(checkout.status).toBe(404)
+    expect(body).toMatchObject({ ok: false, error: 'not_found' })
     expect(body.stripeKeyPresent).toBeUndefined()
-    expect(body.charged).toBe(false)
+    expect(body.charged).toBeUndefined()
   })
 })
 

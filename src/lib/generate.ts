@@ -263,6 +263,33 @@ function parseCards(text: string, language: Locale): { cards: GeneratedCard[]; i
     }
 
     const lines = rawLines.map((line) => line.replace(/^#{1,3}\s+/, ''))
+    if (lines.length > 1) {
+      const lineCards: GeneratedCard[] = []
+      let index = 0
+      let consumedAll = true
+      while (index < lines.length) {
+        const term = splitTerm(lines[index])
+        if (term) {
+          const card = makeCard(term.front, term.back, lines[index], language)
+          if (card) lineCards.push(card)
+          index += 1
+          continue
+        }
+        const next = lines[index + 1]
+        if (looksLikeQuestion(lines[index]) && next && !looksLikeQuestion(next) && !splitTerm(next)) {
+          const card = makeCard(stripQuestionLabel(lines[index]), stripAnswerLabel(next), `${lines[index]}\n${next}`, language)
+          if (card) lineCards.push(card)
+          index += 2
+          continue
+        }
+        consumedAll = false
+        break
+      }
+      if (consumedAll && lineCards.length > 0) {
+        cards.push(...lineCards)
+        continue
+      }
+    }
     const termMatches = lines.map((line) => splitTerm(line))
     if (termMatches.every((match) => match !== null)) {
       termMatches.forEach((match, index) => {

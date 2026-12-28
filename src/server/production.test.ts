@@ -443,7 +443,7 @@ describe('generation hardening', () => {
     expect(calls.length).toBe(4)
     expect(calls[0]?.response_format).toEqual({ type: 'json_object' })
     expect(calls.some((payload) => payload.response_format == null)).toBe(true)
-    expect(calls[0]?.max_tokens).toBe(8_192)
+    expect(calls[0]?.max_tokens).toBe(20_000)
     const auth = new Headers((fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers).get('authorization')
     expect(auth).toBe('Bearer router-key')
   })
