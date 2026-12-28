@@ -61,7 +61,13 @@ function ArcMetric({
       <div className="arc-metric-gauge" aria-label={`${label}: ${clamped}%`}>
         <svg viewBox="0 0 160 96" role="img" aria-hidden="true">
           <path className="arc-metric-track" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" />
-          <path className="arc-metric-progress" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" strokeDasharray={`${display} 100`} />
+          <path
+            className="arc-metric-progress"
+            d="M15 78 A65 65 0 0 1 145 78"
+            pathLength="100"
+            strokeDasharray={`${display} 100`}
+            opacity={display === 0 ? 0 : 1}
+          />
           {ticks.map((tick, index) => (
             <line key={index} className="arc-metric-tick" x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
           ))}
