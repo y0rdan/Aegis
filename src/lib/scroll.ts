@@ -62,7 +62,12 @@ export function getSafeVisibleBounds(): SafeBounds {
 
   let bottom = viewBottom
   const nav = document.querySelector('.mobile-bottom-nav')
-  if (isShown(nav) && isOverlay(nav)) {
+  if (
+    !document.documentElement.classList.contains('keyboard-open') &&
+    !document.documentElement.classList.contains('field-focused') &&
+    isShown(nav) &&
+    isOverlay(nav)
+  ) {
     bottom = Math.min(bottom, nav.getBoundingClientRect().top)
   }
 

@@ -31,6 +31,9 @@
 }
 
 :root {
+  --visual-viewport-offset-top: 0px;
+  --visual-viewport-height: 100dvh;
+  --keyboard-inset: 0px;
   --bg: #070b14;
   --surface: #0e1626;
   --surface2: #16223a;
@@ -465,11 +468,54 @@ html.native-app .site-header {
 }
 
 .modal-scrim {
+  inset: auto;
+  top: var(--visual-viewport-offset-top);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: 100%;
+  height: var(--visual-viewport-height);
+  max-height: var(--visual-viewport-height);
   padding:
     max(0.75rem, env(safe-area-inset-top))
     max(0.75rem, env(safe-area-inset-right))
     max(0.75rem, env(safe-area-inset-bottom))
     max(0.75rem, env(safe-area-inset-left));
+}
+
+.modal-sheet {
+  max-height: min(92dvh, calc(var(--visual-viewport-height) - 1.25rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.keyboard-open .modal-scrim {
+  align-items: flex-start;
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+  padding-bottom: 0.5rem;
+}
+
+html.keyboard-open .modal-sheet {
+  max-height: calc(var(--visual-viewport-height) - 1rem);
+}
+
+html.keyboard-open .mobile-bottom-nav,
+html.field-focused .mobile-bottom-nav {
+  transform: translateY(120%);
+  pointer-events: none;
+}
+
+html.keyboard-open .mobile-page-content,
+html.field-focused .mobile-page-content {
+  padding-bottom: calc(1.5rem + var(--keyboard-inset));
+}
+
+input,
+textarea,
+select {
+  scroll-margin-top: 5.5rem;
+  scroll-margin-bottom: calc(1.25rem + var(--keyboard-inset));
 }
 
 .dashboard-hero {
@@ -631,6 +677,121 @@ html.native-app .site-header {
   padding-bottom: calc(7rem + env(safe-area-inset-bottom));
 }
 
+.profile-page {
+  display: grid;
+  gap: 1.35rem;
+  padding-bottom: 1.25rem;
+}
+
+.profile-hero {
+  padding: 0.15rem 0.15rem 0.25rem;
+}
+
+.profile-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.profile-email {
+  margin-top: 0.85rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.profile-card {
+  padding: 1.5rem 1.35rem 1.6rem 1.85rem;
+}
+
+.profile-section-title {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.profile-status-grid {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+}
+
+.profile-stat {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface2);
+  padding: 1rem 1.05rem;
+}
+
+.profile-stat dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.profile-stat dd {
+  margin-top: 0.4rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.profile-help {
+  margin-top: 1.15rem;
+  color: var(--muted);
+  font-size: 0.925rem;
+  line-height: 1.55;
+}
+
+.profile-membership-actions,
+.profile-form,
+.profile-actions {
+  display: grid;
+  gap: 1rem;
+}
+
+.profile-membership-actions {
+  margin-top: 0.35rem;
+}
+
+.profile-form {
+  margin-top: 1.25rem;
+}
+
+.profile-sign-out {
+  min-height: 48px;
+}
+
+@media (min-width: 640px) {
+  .profile-page {
+    gap: 1.6rem;
+  }
+
+  .profile-card {
+    padding: 1.85rem 1.85rem 1.95rem 2.35rem;
+  }
+
+  .profile-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-stat-wide {
+    grid-column: 1 / -1;
+  }
+
+  .profile-membership-actions .btn,
+  .profile-form .btn,
+  .profile-actions .btn {
+    width: auto;
+    justify-self: start;
+  }
+
+  .profile-sign-out {
+    min-width: 12rem;
+  }
+}
+
 @media (min-width: 768px) {
   .flashcard-face {
     height: clamp(19rem, 46vh, 26rem);
@@ -651,7 +812,24 @@ html.native-app .site-header {
   }
 
   .page-wide.mobile-page-content {
-    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+  }
+
+  .profile-page {
+    gap: 1.1rem;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+
+  .profile-card {
+    padding: 1.25rem 1.1rem 1.35rem 1.55rem;
+  }
+
+  .profile-section-title {
+    font-size: 1.3rem;
+  }
+
+  .profile-actions {
+    scroll-margin-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 
   [data-testid="dashboard"] > section {

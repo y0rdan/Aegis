@@ -72,9 +72,9 @@ describe('generate API', () => {
       {},
       { fetchImpl },
     )
-    expect(response.status).toBe(200)
+    expect(response.status).toBe(503)
     const body = (await response.json()) as { ok: boolean; error?: string; cards?: unknown }
-    expect(body).toEqual({ ok: false, error: 'captions' })
+    expect(body).toEqual({ ok: false, error: 'disabled' })
     expect(body.cards).toBeUndefined()
     expect(fetchImpl).not.toHaveBeenCalled()
   })
@@ -166,8 +166,8 @@ describe('generate API', () => {
       {},
       { fetchImpl },
     )
-    expect(response.status).toBe(400)
-    expect(await response.json()).toMatchObject({ ok: false, error: 'bad_url' })
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'disabled' })
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
@@ -190,8 +190,9 @@ describe('generate API', () => {
       {},
       { fetchImpl },
     )
-    expect(response.status).toBe(200)
-    expect(fetchImpl).toHaveBeenCalledOnce()
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ ok: false, error: 'disabled' })
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 })
 
@@ -245,4 +246,36 @@ describe('stripe webhook', () => {
     expect(await second.json()).toMatchObject({ ok: true, duplicate: true, charged: false })
   })
 
+})
+
+describe('health API', () => {
+  it('reports llmConfigured when a key is bound and generation is enabled', async () => {
+    const withKey = await handleApi(new Request('http://aegis-academy.test/api/health'), { LLM_API_KEY: 'test-key' })
+    expect(await withKey.json()).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+
+    const withRouter = await handleApi(new Request('http://aegis-academy.test/api/health'), { Open_router_API: 'router-key' })
+    expect(await withRouter.json()).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+  })
+
+  it('reports llmConfigured false when generation is disabled or no key is bound', async () => {
+    const disabled = await handleApi(new Request('http://aegis-academy.test/api/health'), {
+      LLM_API_KEY: 'test-key',
+      DISABLE_GENERATION: 'true',
+    })
+    expect(await disabled.json()).toEqual({ ok: true, llmConfigured: false, billingEnabled: false })
+
+    const missing = await handleApi(new Request('http://aegis-academy.test/api/health'), {})
+    expect(await missing.json()).toEqual({ ok: true, llmConfigured: false, billingEnabled: false })
+  })
+
+  it('reports billingEnabled without exposing Stripe secrets', async () => {
+    const response = await handleApi(new Request('http://aegis-academy.test/api/health'), {
+      STRIPE_SECRET_KEY: 'sk_test_secret',
+      STRIPE_PRICE_ID_PRO_MONTHLY: 'price_monthly',
+    })
+    const body = (await response.json()) as Record<string, unknown>
+    expect(body).toEqual({ ok: true, llmConfigured: false, billingEnabled: true })
+    expect(JSON.stringify(body)).not.toContain('sk_test_secret')
+    expect(JSON.stringify(body)).not.toContain('price_monthly')
+  })
 })

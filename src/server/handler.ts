@@ -2,7 +2,7 @@ import { buildGeneration, type GenerateInput } from '../lib/generate'
 import { FREE_MONTHLY_GENERATIONS, PRO_MONTHLY_GENERATIONS } from '../lib/pricing'
 import { FREE_INPUT_CAP, PRO_INPUT_CAP } from '../lib/pricing'
 import { handleAuthRoutes, type AuthLimits } from './authRoutes'
-import { applyStripeEvent, handleBillingRoutes, proFromUser } from './billing'
+import { applyStripeEvent, billingConfigured, handleBillingRoutes, proFromUser } from './billing'
 import { hmacHex, randomId } from './crypto'
 import { handleDeckRoutes } from './deckRoutes'
 import {
@@ -109,7 +109,11 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
   if (request.method === 'OPTIONS') return json({ ok: true })
 
   if (pathname === '/api/health' && request.method === 'GET') {
-    return json({ ok: true })
+    return json({
+      ok: true,
+      llmConfigured: Boolean(llmApiKey(env)) && !generationDisabled(env),
+      billingEnabled: billingConfigured(env),
+    })
   }
 
   if (pathname === '/api/checkout' && request.method === 'POST') {
