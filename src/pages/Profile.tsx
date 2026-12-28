@@ -90,6 +90,12 @@ export function Profile() {
               </dd>
             </div>
           ) : null}
+          {isPro ? (
+            <div className="rounded-2xl border border-line bg-card p-4 sm:col-span-2">
+              <dt className="text-sm text-muted">{t(app.locale, 'createProModel')}</dt>
+              <dd className="mt-1 font-semibold">{t(app.locale, 'profileProModel')}</dd>
+            </div>
+          ) : null}
         </dl>
         {isNativeIos() ? (
           <p className="mt-4 text-sm text-muted">{t(app.locale, 'nativeBillingBody')}</p>

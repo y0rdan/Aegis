@@ -205,6 +205,14 @@ export function CreateDeck() {
         </div>
         <span className="rounded-full bg-card px-3 py-1 text-xs font-semibold text-muted">{t(app.locale, healthKey)}</span>
       </div>
+      <p className="text-sm text-muted">
+        {app.plan === 'pro' ? t(app.locale, 'createProModelHint') : t(app.locale, 'createStandardModelHint')}
+      </p>
+      {app.plan === 'pro' ? (
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">{t(app.locale, 'createProModel')}</p>
+      ) : (
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'createStandardModel')}</p>
+      )}
       <p className="text-sm text-muted">{t(app.locale, 'languageNote')}</p>
 
       <div className="grid gap-3 sm:grid-cols-3">

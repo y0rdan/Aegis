@@ -17,6 +17,26 @@ export function llmApiKey(env: ApiEnv): string | undefined {
   return key || undefined
 }
 
+export type ModelTier = 'pro' | 'standard'
+
+export function standardLlmModel(env: ApiEnv): string {
+  return env.LLM_MODEL?.trim() || 'gpt-4o-mini'
+}
+
+export function proLlmModel(env: ApiEnv): string | null {
+  const model = env.LLM_MODEL_PRO?.trim()
+  return model || null
+}
+
+export function resolveLlmRoute(
+  env: ApiEnv,
+  plan: 'free' | 'pro',
+): { model: string; modelTier: ModelTier } {
+  const proModel = plan === 'pro' ? proLlmModel(env) : null
+  if (proModel) return { model: proModel, modelTier: 'pro' }
+  return { model: standardLlmModel(env), modelTier: 'standard' }
+}
+
 export const SYSTEM_PROMPT = `
 You are an expert cybersecurity certification instructor, technical exam writer, and assessment designer.
 
@@ -465,6 +485,7 @@ async function callOnce(
   },
   dropFormat: boolean,
   timeoutMs: number,
+  model: string,
 ): Promise<{ status: number; draft: LlmDraft | null }> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -474,7 +495,7 @@ async function callOnce(
     env.LLM_API_URL || 'https://api.openai.com/v1/chat/completions'
 
   const body: Record<string, unknown> = {
-    model: env.LLM_MODEL || 'gpt-4o-mini',
+    model,
     temperature: 0.2,
     max_tokens: OUTPUT_TOKENS,
     messages: [
@@ -596,6 +617,7 @@ async function completeChunk(
     title?: string
     cert?: string
   },
+  model: string,
 ): Promise<LlmDraft | null> {
   const started = Date.now()
   let dropFormat = false
@@ -615,6 +637,7 @@ async function completeChunk(
       input,
       dropFormat,
       Math.min(CALL_TIMEOUT_MS, remaining),
+      model,
     )
 
     if (result.draft) {
@@ -647,31 +670,32 @@ async function completeChunk(
   return null
 }
 
-export async function completeWithLlm(
+async function completeChunks(
   env: ApiEnv,
   fetchImpl: typeof fetch,
+  key: string,
   input: {
     text: string
     language: Locale
     title?: string
     cert?: string
   },
+  model: string,
 ): Promise<LlmDraft | null> {
-  const key = llmApiKey(env)
-
-  if (!key) {
-    console.error('LLM key missing')
-    return null
-  }
-
   const chunks = selectSourceChunks(input.text)
 
   const drafts = await Promise.all(
     chunks.map((text) =>
-      completeChunk(env, fetchImpl, key, {
-        ...input,
-        text,
-      }),
+      completeChunk(
+        env,
+        fetchImpl,
+        key,
+        {
+          ...input,
+          text,
+        },
+        model,
+      ),
     ),
   )
 
@@ -695,4 +719,53 @@ export async function completeWithLlm(
       drafts.map((draft) => draft?.studyGuide),
     ),
   }
+}
+
+export async function completeWithLlm(
+  env: ApiEnv,
+  fetchImpl: typeof fetch,
+  input: {
+    text: string
+    language: Locale
+    title?: string
+    cert?: string
+  },
+  plan: 'free' | 'pro' = 'free',
+): Promise<LlmDraft | null> {
+  const result = await completeDeckWithLlm(env, fetchImpl, input, plan)
+  return result.draft
+}
+
+export async function completeDeckWithLlm(
+  env: ApiEnv,
+  fetchImpl: typeof fetch,
+  input: {
+    text: string
+    language: Locale
+    title?: string
+    cert?: string
+  },
+  plan: 'free' | 'pro' = 'free',
+): Promise<{ draft: LlmDraft | null; modelTier: ModelTier }> {
+  const key = llmApiKey(env)
+
+  if (!key) {
+    console.error('LLM key missing')
+    return { draft: null, modelTier: 'standard' }
+  }
+
+  const route = resolveLlmRoute(env, plan)
+  const draft = await completeChunks(env, fetchImpl, key, input, route.model)
+  if (draft) return { draft, modelTier: route.modelTier }
+
+  if (route.modelTier === 'pro') {
+    const fallbackModel = standardLlmModel(env)
+    if (fallbackModel !== route.model) {
+      console.error('Pro LLM model failed; falling back to the standard model')
+      const fallback = await completeChunks(env, fetchImpl, key, input, fallbackModel)
+      return { draft: fallback, modelTier: 'standard' }
+    }
+  }
+
+  return { draft: null, modelTier: route.modelTier }
 }
