@@ -12,6 +12,9 @@ import { calculateReadiness } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
 import { uid } from '../lib/ids'
 import { toMissed } from '../lib/missed'
+import { dialColorBand, dueTodayDialPercent, overallReadinessPercent, streakDialPercent } from '../lib/dials'
+import { useAnimatedPercent } from '../lib/useAnimatedPercent'
+import { useAnimationsPreference } from '../lib/useAnimations'
 import type { Deck } from '../types'
 
 
@@ -33,7 +36,11 @@ function ArcMetric({
   detail: string
   tone?: 'primary' | 'pine' | 'ember'
 }) {
+  const { enabled, motion } = useAnimationsPreference()
   const clamped = Math.max(0, Math.min(100, Math.round(value)))
+  const shown = useAnimatedPercent(clamped, motion)
+  const display = motion ? shown : clamped
+  const band = enabled ? dialColorBand(display) : null
   const ticks = Array.from({ length: 11 }, (_, index) => {
     const angle = (180 + (180 * index) / 10) * (Math.PI / 180)
     return {
@@ -45,18 +52,22 @@ function ArcMetric({
   })
 
   return (
-    <article className={`arc-metric arc-metric-${tone}`}>
+    <article
+      className={cx('arc-metric', band ? `arc-metric-${band}` : `arc-metric-${tone}`)}
+      data-dial-band={band ?? tone}
+      data-dial-value={clamped}
+    >
       <p className="arc-metric-label">{label}</p>
       <div className="arc-metric-gauge" aria-label={`${label}: ${clamped}%`}>
         <svg viewBox="0 0 160 96" role="img" aria-hidden="true">
           <path className="arc-metric-track" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" />
-          <path className="arc-metric-progress" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" strokeDasharray={`${clamped} 100`} />
+          <path className="arc-metric-progress" d="M15 78 A65 65 0 0 1 145 78" pathLength="100" strokeDasharray={`${display} 100`} />
           {ticks.map((tick, index) => (
             <line key={index} className="arc-metric-tick" x1={tick.x1} y1={tick.y1} x2={tick.x2} y2={tick.y2} />
           ))}
         </svg>
         <div className="arc-metric-value">
-          <strong>{clamped}%</strong>
+          <strong>{display}%</strong>
         </div>
       </div>
       <p className="arc-metric-detail">{detail}</p>
@@ -86,6 +97,7 @@ export function Dashboard() {
   const [params, setParams] = useSearchParams()
   const [confirmReset, setConfirmReset] = useState(false)
   const [localHour, setLocalHour] = useState(() => new Date().getHours())
+  const { enabled: animationsOn } = useAnimationsPreference()
   const checkout = params.get('checkout')
   useEffect(() => {
     const updateHour = () => setLocalHour(new Date().getHours())
@@ -177,11 +189,10 @@ export function Dashboard() {
       missedCleared: (app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length,
     }).score
   })
-  const overallReadiness = readinessRows.length === 0
-    ? 0
-    : Math.round(readinessRows.reduce((sum, score) => sum + score, 0) / readinessRows.length)
+  const overallReadiness = overallReadinessPercent(readinessRows)
   const dueCards = app.decks.reduce((sum, deck) => sum + deck.cards.filter((card) => card.due <= today).length, 0)
-  const streakProgress = Math.min(100, Math.round((streak / 7) * 100))
+  const streakProgress = streakDialPercent(streak)
+  const dueProgress = dueTodayDialPercent(dueCards)
   return (
     <div data-testid="dashboard" className="space-y-4 sm:space-y-6">
       {checkout === 'success' ? <p className="banner banner-ok">{t(app.locale, 'billingSuccess')}</p> : null}
@@ -208,14 +219,14 @@ export function Dashboard() {
           />
           <ArcMetric
             label={t(app.locale, 'dueToday')}
-            value={dueCards === 0 ? 100 : Math.max(0, 100 - Math.min(100, dueCards * 10))}
+            value={dueProgress}
             detail={t(app.locale, 'cardsCount', { count: dueCards })}
             tone="pine"
           />
         </section>
 
         <section>
-          <article className="rounded-3xl border border-line bg-card p-4">
+          <article className="dashboard-qod rounded-3xl border border-line bg-card p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">{t(app.locale, 'questionOfDay')}</p>
             {questionOfDay ? (
               <div className="mt-3">
@@ -224,6 +235,7 @@ export function Dashboard() {
                   {questionOfDay.question.choices.map((choice) => {
                     const revealed = qodPicked !== null
                     const isCorrect = choice.id === questionOfDay.question.correctChoiceId
+                    const pickedWrong = revealed && choice.id === qodPicked && !isCorrect
                     return (
                       <button
                         key={choice.id}
@@ -231,9 +243,11 @@ export function Dashboard() {
                         disabled={revealed}
                         onClick={() => answerQod(choice.id)}
                         className={cx(
-                          'rounded-xl border border-line px-3 py-2 text-left text-sm',
+                          'qod-choice rounded-xl border border-line px-3 py-2 text-left text-sm',
                           revealed && isCorrect && 'border-pine bg-pine-soft',
-                          revealed && choice.id === qodPicked && !isCorrect && 'border-ember bg-rose',
+                          pickedWrong && 'border-ember bg-rose',
+                          animationsOn && revealed && isCorrect && 'qod-correct',
+                          animationsOn && pickedWrong && 'qod-wrong',
                         )}
                       >
                         {choice.text}
@@ -242,7 +256,11 @@ export function Dashboard() {
                   })}
                 </div>
                 {qodPicked ? (
-                  <p className={cx('mt-3 text-sm font-semibold', qodPicked === questionOfDay.question.correctChoiceId ? 'text-pine' : 'text-ember')}>
+                  <p className={cx(
+                    'mt-3 text-sm font-semibold',
+                    qodPicked === questionOfDay.question.correctChoiceId ? 'text-pine' : 'text-ember',
+                    animationsOn && (qodPicked === questionOfDay.question.correctChoiceId ? 'qod-feedback-ok' : 'qod-feedback-bad'),
+                  )}>
                     {qodPicked === questionOfDay.question.correctChoiceId ? t(app.locale, 'qodCorrect') : t(app.locale, 'qodWrong')}
                   </p>
                 ) : null}
