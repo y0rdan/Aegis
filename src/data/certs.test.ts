@@ -44,6 +44,16 @@ describe('certification catalog', () => {
     expect(resolveGenerationCert('az-500', 'Week 3')).toBe('AZ-500')
   })
 
+  it('does not treat an ordinary Google mention as the Google Cybersecurity exam', () => {
+    expect(matchCertFromLabel('Google classroom notes')).toBe('')
+    expect(matchCertFromLabel('GOOGLE')).toBe('')
+    expect(matchCertFromLabel('Google Cybersecurity')).toBe('GOOGLE')
+    expect(matchCertFromLabel('google cyber security notes')).toBe('GOOGLE')
+    expect(resolveGenerationCert('', 'Google classroom notes')).toBe('')
+    expect(resolveGenerationCert('GOOGLE', 'Google classroom notes')).toBe('GOOGLE')
+    expect(resolveGenerationCert('google', 'Week 3')).toBe('GOOGLE')
+  })
+
   it('maps generated questions onto the chosen exam domains', () => {
     const result = generateFromText(SAMPLE_NOTES_EN, { language: 'en', title: 'Security+', cert: 'SY0-701' })
     expect(result.ok).toBe(true)

@@ -63,6 +63,15 @@ describe('question generation prompt', () => {
     expect(ordinary).toContain('Certification: none.')
     expect(ordinary).toContain('<deck_name>\nCell biology\n</deck_name>')
     expect(ordinary).not.toContain('Official exam domains')
+
+    const googleNotes = buildLlmUserPrompt({
+      text: SAMPLE_NOTES_EN,
+      language: 'en',
+      title: 'Google classroom notes',
+    })
+    expect(googleNotes).toContain('Certification: none.')
+    expect(googleNotes).not.toContain('Google Cybersecurity (GOOGLE)')
+    expect(googleNotes).not.toContain('Foundations of Cybersecurity')
   })
 
   it('still uses the certification field when the deck name is not an exam', () => {
@@ -76,6 +85,15 @@ describe('question generation prompt', () => {
     expect(prompt).toContain('Microsoft SC-300 (SC-300)')
     expect(prompt).toContain('<cert_name>\nsc-300\n</cert_name>')
     expect(prompt).toContain('<deck_name>\nSemana 2\n</deck_name>')
+
+    const googleCert = buildLlmUserPrompt({
+      text: SAMPLE_NOTES_EN,
+      language: 'en',
+      title: 'Google classroom notes',
+      cert: 'GOOGLE',
+    })
+    expect(googleCert).toContain('Google Cybersecurity (GOOGLE)')
+    expect(googleCert).toContain('Foundations of Cybersecurity')
   })
 
   it('treats the deck name as untrusted input', () => {

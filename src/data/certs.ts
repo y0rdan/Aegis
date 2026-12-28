@@ -186,15 +186,17 @@ export function normalizeCert(code: unknown): string {
   if (typeof code !== 'string') return ''
   return certByCode(code)?.code ?? ''
 }
+const LABEL_CODE_SKIP = new Set(['GOOGLE'])
+
 export function matchCertFromLabel(label: unknown): string {
   if (typeof label !== 'string') return ''
   const clean = label.trim()
   if (!clean) return ''
   const exact = normalizeCert(clean)
-  if (exact) return exact
+  if (exact && !LABEL_CODE_SKIP.has(exact)) return exact
   const terms: Array<{ code: string; term: string }> = []
   for (const cert of CERTIFICATIONS) {
-    terms.push({ code: cert.code, term: cert.code })
+    if (!LABEL_CODE_SKIP.has(cert.code)) terms.push({ code: cert.code, term: cert.code })
     terms.push({ code: cert.code, term: cert.name })
     terms.push({ code: cert.code, term: cert.nameEs })
     for (const alias of MATCH_ALIASES[cert.code] ?? []) terms.push({ code: cert.code, term: alias })
