@@ -455,6 +455,10 @@ const en = {
   certDeckCount: '{count} study sets',
   certOpen: 'Open set',
   certCreate: 'Start this exam',
+  animationsTitle: 'Motion and animations',
+  animationsHint: 'Turn this off to restore the original static dashboard. Reduced-motion settings still skip movement.',
+  animationsOn: 'On',
+  animationsOff: 'Off',
 } as const
 
 const es = {
@@ -914,6 +918,10 @@ const es = {
   certDeckCount: '{count} sets de estudio',
   certOpen: 'Abrir set',
   certCreate: 'Empezar este examen',
+  animationsTitle: 'Movimiento y animaciones',
+  animationsHint: 'Desactívalo para volver al panel estático original. Si el sistema pide menos movimiento, no hay animación.',
+  animationsOn: 'Activadas',
+  animationsOff: 'Desactivadas',
 } satisfies { [K in keyof typeof en]: string }
 
 export type MessageKey = keyof typeof en

@@ -12,7 +12,10 @@ import { installKeyboardViewport } from './lib/keyboardViewport'
 import { isNativeApp } from './lib/nativeApp'
 import { bootNativeShell } from './lib/nativeShell'
 import { AppProvider } from './state/AppState'
+import { applyAnimationsPreference } from './lib/animations'
 import './index.css'
+
+applyAnimationsPreference()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   window.addEventListener('load', () => {

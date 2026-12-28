@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimationsToggle } from '../components/AnimationsToggle'
 import { fieldClass, primaryBtn, secondaryBtn } from '../components/ui'
 import { t } from '../i18n'
 import { fetchMe, openPortal, updateAccount, type AccountUser } from '../lib/accountApi'
@@ -32,6 +33,9 @@ export function Profile() {
           <button type="button" className={`${primaryBtn} btn-block mt-6`} onClick={() => app.openAuth('signin')}>
             {t(app.locale, 'signIn')}
           </button>
+        </section>
+        <section className="notebook profile-card">
+          <AnimationsToggle />
         </section>
       </div>
     )
@@ -114,6 +118,10 @@ export function Profile() {
             </button>
           </div>
         )}
+      </section>
+
+      <section className="notebook profile-card">
+        <AnimationsToggle />
       </section>
 
       <section className="notebook profile-card">
