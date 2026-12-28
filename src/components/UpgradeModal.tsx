@@ -207,6 +207,11 @@ export function UpgradeModal() {
             </li>
           ))}
         </ul>
+        {note ? (
+          <p className="banner banner-error mt-4" role="alert">
+            {note}
+          </p>
+        ) : null}
         <div className="mt-4 grid gap-2">
           <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void checkout()} disabled={busy}>
             {busy
@@ -218,15 +223,9 @@ export function UpgradeModal() {
                   : t(locale, 'checkout')}
           </button>
         </div>
-        {note ? (
-          <p className="banner banner-error mt-3" role="alert">
-            {note}
-          </p>
-        ) : (
-          <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
-            {t(locale, 'finePrint')}
-          </p>
-        )}
+        <p className="mt-3 text-sm leading-relaxed text-muted" role="status">
+          {t(locale, 'finePrint')}
+        </p>
       </div>
     </div>
   )
