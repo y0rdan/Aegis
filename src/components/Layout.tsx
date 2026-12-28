@@ -7,7 +7,9 @@ import { isNativeIos } from '../lib/nativeApp'
 import { useApp } from '../state/AppState'
 import { AuthModal } from './AuthModal'
 import { UpgradeModal } from './UpgradeModal'
+import { AnimationsToggle } from './AnimationsToggle'
 import { FlameIcon, Logo } from './ui'
+import { applyAnimationsPreference } from '../lib/animations'
 
 type ItemId = 'create' | 'sets' | 'exam' | 'guide' | 'drills' | 'cards' | 'readiness' | 'test'
 type IconName = ItemId | 'home' | 'profile' | 'menu' | 'close'
@@ -88,6 +90,10 @@ export function Layout() {
     document.documentElement.lang = app.locale === 'es' ? 'es' : 'en'
     document.title = app.locale === 'es' ? 'Aegis Academy — Preparación para la certificación' : 'Aegis Academy — Certification Readiness'
   }, [app.locale])
+
+  useEffect(() => {
+    applyAnimationsPreference()
+  }, [])
 
   useEffect(() => {
     if (location.pathname !== '/reset' || resetOpened.current) return
@@ -209,6 +215,7 @@ export function Layout() {
               </button>
             ))}
           </div>
+          <AnimationsToggle compact collapsed={collapsed} />
           {app.session.mode === 'account' ? (
             <NavLink to="/profile" className="btn btn-secondary w-full">
               {collapsed ? <span className="sr-only">{t(app.locale, 'navProfile')}</span> : t(app.locale, 'navProfile')}
@@ -341,6 +348,7 @@ export function Layout() {
                       </button>
                     ))}
                   </div>
+                  <AnimationsToggle compact />
                   <p className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold">
                     <FlameIcon />
                     {t(app.locale, 'dayStreak', { count: streak })}
@@ -366,7 +374,9 @@ export function Layout() {
               </button>
             </p>
           ) : null}
-          <Outlet />
+          <div key={location.pathname} className="route-view">
+            <Outlet />
+          </div>
           <footer className="mt-12 border-t border-line pt-6 text-sm text-muted">
             <p>
               {app.session.mode === 'account' && app.session.email
