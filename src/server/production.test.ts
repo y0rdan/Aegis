@@ -430,9 +430,9 @@ describe('generation hardening', () => {
     const response = await handleApi(
       new Request('http://aegis-academy.test/api/generate', {
         method: 'POST',
-        body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(16_000), title: 'Long' }),
+        body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(30_000), title: 'Long' }),
       }),
-      { Open_router_API: 'router-key' },
+      { Open_router_API: 'router-key', LLM_API_URL: 'https://openrouter.ai/api/v1/chat/completions' },
       { fetchImpl, resolvePlan: async () => 'pro', store: new MemoryStore() },
     )
     expect(response.status).toBe(200)
@@ -443,7 +443,8 @@ describe('generation hardening', () => {
     expect(calls.length).toBe(4)
     expect(calls[0]?.response_format).toEqual({ type: 'json_object' })
     expect(calls.some((payload) => payload.response_format == null)).toBe(true)
-    expect(calls[0]?.max_tokens).toBe(20_000)
+    expect(calls[0]?.max_tokens).toBe(8_192)
+    expect(calls[0]?.reasoning).toEqual({ effort: 'none' })
     const auth = new Headers((fetchImpl.mock.calls[0] as [string, RequestInit])[1].headers).get('authorization')
     expect(auth).toBe('Bearer router-key')
   })

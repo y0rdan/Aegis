@@ -238,19 +238,42 @@ describe('accounts', () => {
 describe('guest model quota', () => {
   it('allows three signed-out model generations per day and then asks for sign-in', async () => {
     const store = new MemoryStore()
-    const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }))
-    const call = () =>
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  cards: [
+                    { front: 'One', back: 'First answer', explanation: 'From the source.' },
+                    { front: 'Two', back: 'Second answer', explanation: 'Also from the source.' },
+                    { front: 'Three', back: 'Third answer', explanation: 'Still from the source.' },
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    )
+    const call = (suffix: string) =>
       handleApi(
         new Request('http://aegis-academy.test/api/generate', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'Synapse: A junction between neurons that passes a signal onward.' }),
+          body: JSON.stringify({
+            sourceType: 'notes',
+            language: 'en',
+            text: `Synapse: A junction between neurons that passes a signal onward. ${suffix}`,
+          }),
         }),
         { LLM_API_KEY: 'test-key' },
         { store, fetchImpl, now: () => 1_700_000_000_000 },
       )
-    for (let index = 0; index < 3; index += 1) expect((await call()).status).toBe(200)
-    const blocked = await call()
+    for (let index = 0; index < 3; index += 1) expect((await call(String(index))).status).toBe(200)
+    const blocked = await call('blocked')
     expect(blocked.status).toBe(401)
     expect(await blocked.json()).toMatchObject({ error: 'sign_in_required' })
   })
