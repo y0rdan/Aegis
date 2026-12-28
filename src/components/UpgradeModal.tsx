@@ -121,7 +121,7 @@ export function UpgradeModal() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="upgrade-title"
-          className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+          className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex items-start justify-between gap-4">
@@ -146,7 +146,7 @@ export function UpgradeModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="upgrade-title"
-        className="max-h-[92vh] w-full max-w-md overflow-auto rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+        className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">

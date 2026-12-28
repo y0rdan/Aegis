@@ -8,6 +8,7 @@ import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/jetbrains-mono/500.css'
 import { App } from './App'
+import { installKeyboardViewport } from './lib/keyboardViewport'
 import { isNativeApp } from './lib/nativeApp'
 import { bootNativeShell } from './lib/nativeShell'
 import { AppProvider } from './state/AppState'
@@ -20,6 +21,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
 }
 
 void bootNativeShell()
+installKeyboardViewport()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
