@@ -21,6 +21,7 @@ Optional local env (never prefix secrets with `VITE_`):
 | `LLM_API_KEY` or `Open_router_API` | OpenAI-compatible model key. Either one is enough. |
 | `LLM_API_URL` | Set to `https://openrouter.ai/api/v1/chat/completions`. |
 | `LLM_MODEL` | Set to `openrouter/free`. |
+| `LLM_MODEL_PRO` | Higher-powered OpenRouter model used for active or trialing Pro deck creation. If unset, Pro falls back to `LLM_MODEL`. |
 | `SESSION_SECRET` | Signs session cookies. A dev fallback is used outside production. |
 | `APP_ENV=production` | Requires `SESSION_SECRET`, sets `Secure` cookies, and hides the preview Pro toggle unless `ENABLE_PREVIEW_PRO_TOGGLE=true`. |
 | `ENABLE_PREVIEW_PRO_TOGGLE` | `true` keeps the on-device Pro preview. Production leaves it off unless this is `true`. |

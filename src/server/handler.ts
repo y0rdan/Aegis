@@ -13,7 +13,7 @@ import {
   type ApiEnv,
 } from './guards'
 import { clientIp, csrfBlocked, json, sessionSecret } from './http'
-import { completeWithLlm, llmApiKey } from './llm'
+import { completeDeckWithLlm, llmApiKey, type ModelTier } from './llm'
 import { readUser } from './session'
 import { createStore, type AppStore } from './store'
 
@@ -234,9 +234,16 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       const cap = plan === 'pro' ? PRO_MONTHLY_GENERATIONS : FREE_MONTHLY_GENERATIONS
       quotaExceeded = used >= cap
     }
+    let modelTier: ModelTier | undefined
     const result = await buildGeneration(body, {
       resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
-      completeWithLlm: key && !quotaExceeded ? (input) => completeWithLlm(env, fetchImpl, input) : undefined,
+      completeWithLlm: key && !quotaExceeded
+        ? async (input) => {
+            const completion = await completeDeckWithLlm(env, fetchImpl, input, plan)
+            modelTier = completion.modelTier
+            return completion.draft
+          }
+        : undefined,
     })
     if (result.ok && key && !result.fallback && !quotaExceeded) {
       await store.recordGeneration({
@@ -246,7 +253,8 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
         createdAt: new Date(now).toISOString(),
       })
     }
-    if (result.ok && quotaExceeded) return json({ ...result, quotaExceeded: true })
+    if (result.ok && quotaExceeded) return json({ ...result, quotaExceeded: true, ...(modelTier ? { modelTier } : {}) })
+    if (result.ok && modelTier && !result.fallback) return json({ ...result, modelTier })
     return json(result)
   }
 
