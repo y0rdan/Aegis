@@ -23,8 +23,8 @@ const modelCards = {
 describe('generation prompt and retries', () => {
   it('keeps the system prompt much shorter and still detects exam names', () => {
     expect(SYSTEM_PROMPT.length).toBeLessThan(6_000)
-    expect(SYSTEM_PROMPT).toMatch(/SC-100/)
-    expect(SYSTEM_PROMPT).toMatch(/notes remain the sole source/i)
+    expect(SYSTEM_PROMPT).toMatch(/certification instructor/i)
+    expect(SYSTEM_PROMPT).toMatch(/not the limit of what the study guide can teach/i)
   })
 
   it('asks for Spanish output and strips injected source tags', () => {
