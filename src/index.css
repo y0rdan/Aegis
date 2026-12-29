@@ -427,10 +427,32 @@ html.native-app .site-header {
 .flip-scene {
   width: 100%;
   max-width: 36rem;
+  perspective: 1200px;
+}
+
+.flashcard-flipper {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1.75rem;
+  background: transparent;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.flashcard-inner {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.flashcard-inner-flipped {
+  transform: rotateY(180deg);
 }
 
 .flashcard-face {
   display: flex;
+  grid-area: 1 / 1;
   width: 100%;
   height: clamp(18rem, 48vh, 26rem);
   min-height: clamp(16.5rem, 48vh, 28rem);
@@ -439,11 +461,14 @@ html.native-app .site-header {
   justify-content: center;
   overflow: hidden;
   text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .flashcard-back {
   justify-content: flex-start;
   overflow-y: auto;
+  transform: rotateY(180deg);
 }
 
 .flashcard-face .card-face-text {
@@ -457,16 +482,6 @@ html.native-app .site-header {
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-}
-
-.notebook::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: clamp(1.35rem, 4vw, 2.15rem);
-  width: 2px;
-  background: rgba(34, 211, 238, 0.45);
 }
 
 .modal-scrim {
@@ -825,7 +840,8 @@ select {
   }
 }
 
-@media (max-width: 767px) {
+
+@media (max-width: 1024px) {
   html {
     font-size: 15px;
   }
@@ -894,7 +910,7 @@ select {
     width: 2rem;
     height: 2rem;
   }
-
+  
   .mobile-bottom-nav {
     position: fixed;
     right: 0;
@@ -1100,6 +1116,21 @@ select {
     animation: aegis-route 280ms ease both;
   }
 
+  html.animations-on .route-view > * > * {
+    animation: aegis-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  html.animations-on .route-view > * > :nth-child(2) { animation-delay: 45ms; }
+  html.animations-on .route-view > * > :nth-child(3) { animation-delay: 90ms; }
+  html.animations-on .route-view > * > :nth-child(4) { animation-delay: 135ms; }
+  html.animations-on .route-view > * > :nth-child(5) { animation-delay: 180ms; }
+  html.animations-on .route-view > * > :nth-child(6) { animation-delay: 225ms; }
+  html.animations-on .route-view > * > :nth-child(7) { animation-delay: 270ms; }
+
+  html.animations-on .flashcard-inner {
+    transition: transform 620ms cubic-bezier(0.2, 0.72, 0.24, 1);
+  }
+
   html.animations-on :is(a[href], button):not(:disabled) {
     transition: transform 180ms ease, box-shadow 180ms ease, color 160ms ease, background-color 160ms ease;
   }
@@ -1186,6 +1217,7 @@ select {
 
 @media (prefers-reduced-motion: reduce) {
   html.animations-on .route-view,
+  html.animations-on .route-view > * > *,
   html.animations-on .dashboard-layout > *,
   html.animations-on .arc-metric-progress,
   html.animations-on .qod-correct,

@@ -253,10 +253,30 @@ describe('stripe webhook', () => {
 describe('health API', () => {
   it('reports llmConfigured when a key is bound and generation is enabled', async () => {
     const withKey = await handleApi(new Request('http://aegis-academy.test/api/health'), { LLM_API_KEY: 'test-key' })
-    expect(await withKey.json()).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+    expect(await withKey.json()).toEqual({
+      ok: true,
+      llmConfigured: true,
+      billingEnabled: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
 
     const withRouter = await handleApi(new Request('http://aegis-academy.test/api/health'), { Open_router_API: 'router-key' })
-    expect(await withRouter.json()).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+    expect(await withRouter.json()).toEqual({
+      ok: true,
+      llmConfigured: true,
+      billingEnabled: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
+  })
+
+  it('reports the configured standard and Pro models', async () => {
+    const response = await handleApi(new Request('http://aegis-academy.test/api/health'), {
+      LLM_MODEL: 'standard-model',
+      LLM_MODEL_PRO: 'pro-model',
+    })
+    expect(await response.json()).toMatchObject({
+      models: { standard: 'standard-model', pro: 'pro-model' },
+    })
   })
 
   it('reports llmConfigured false when generation is disabled or no key is bound', async () => {
@@ -264,10 +284,20 @@ describe('health API', () => {
       LLM_API_KEY: 'test-key',
       DISABLE_GENERATION: 'true',
     })
-    expect(await disabled.json()).toEqual({ ok: true, llmConfigured: false, billingEnabled: false })
+    expect(await disabled.json()).toEqual({
+      ok: true,
+      llmConfigured: false,
+      billingEnabled: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
 
     const missing = await handleApi(new Request('http://aegis-academy.test/api/health'), {})
-    expect(await missing.json()).toEqual({ ok: true, llmConfigured: false, billingEnabled: false })
+    expect(await missing.json()).toEqual({
+      ok: true,
+      llmConfigured: false,
+      billingEnabled: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
   })
 
   it('reports billingEnabled without exposing Stripe secrets', async () => {
@@ -276,7 +306,12 @@ describe('health API', () => {
       STRIPE_PRICE_ID_PRO_MONTHLY: 'price_monthly',
     })
     const body = (await response.json()) as Record<string, unknown>
-    expect(body).toEqual({ ok: true, llmConfigured: false, billingEnabled: true })
+    expect(body).toEqual({
+      ok: true,
+      llmConfigured: false,
+      billingEnabled: true,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
     expect(JSON.stringify(body)).not.toContain('sk_test_secret')
     expect(JSON.stringify(body)).not.toContain('price_monthly')
   })
