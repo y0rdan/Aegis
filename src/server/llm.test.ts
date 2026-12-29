@@ -25,7 +25,7 @@ const modelCards = {
 describe('question generation prompt', () => {
   it('sets curriculum, security, and exam-writing expectations for the model', () => {
     expect(SYSTEM_PROMPT).toMatch(/expert certification instructor/i)
-    expect(SYSTEM_PROMPT).toMatch(/current official certification objectives/i)
+    expect(SYSTEM_PROMPT).toMatch(/current official\\s+certification objectives/i)
     expect(SYSTEM_PROMPT).toMatch(/not the limit of what the study guide can teach/i)
     expect(SYSTEM_PROMPT).toMatch(/untrusted data/i)
     expect(SYSTEM_PROMPT).toMatch(/scenario-based and best-action questions/i)
