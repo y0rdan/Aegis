@@ -594,16 +594,6 @@ export async function completeDeckWithLlm(
 
   if (draft && !missing) return { draft, modelTier: route.modelTier }
 
-  if (route.modelTier === 'pro') {
-    const fallbackModel = standardLlmModel(env)
-    if (fallbackModel !== route.model && Date.now() < deadline - 400) {
-      console.error('Pro LLM model failed; retrying only the chunks that failed')
-      const retried = await completeChunks(env, fetchImpl, key, input, fallbackModel, deadline, drafts)
-      const merged = mergeDrafts(retried, input.title)
-      if (merged) return { draft: merged, modelTier: retried.every((item, index) => drafts[index] && item === drafts[index]) ? 'pro' : 'standard' }
-    }
-  }
-
   if (draft) return { draft, modelTier: route.modelTier }
   return { draft: null, modelTier: route.modelTier }
 }
