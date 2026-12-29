@@ -840,6 +840,57 @@ select {
   }
 }
 
+
+  .mobile-bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 35;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: 58px;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: rgba(7, 11, 20, 0.96);
+    backdrop-filter: blur(12px);
+  }
+
+  .mobile-bottom-item {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .mobile-bottom-item > span:first-child {
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .mobile-bottom-icon {
+    width: 30px;
+    height: 30px;
+    display: block;
+  }
+
+  .mobile-bottom-item[aria-current='page'] {
+    color: var(--primary);
+  }
+
+  .mobile-bottom-item[aria-current='page'] > span:first-child {
+    color: var(--primary);
+  }
+
 @media (max-width: 767px) {
   html {
     font-size: 15px;
@@ -908,56 +959,6 @@ select {
   .dashboard-mode svg {
     width: 2rem;
     height: 2rem;
-  }
-
-  .mobile-bottom-nav {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 35;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    min-height: 58px;
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: 1px solid var(--border);
-    background: rgba(7, 11, 20, 0.96);
-    backdrop-filter: blur(12px);
-  }
-
-  .mobile-bottom-item {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.15rem;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.625rem;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .mobile-bottom-item > span:first-child {
-    color: var(--text);
-    font-size: 1rem;
-    line-height: 1;
-  }
-
-  .mobile-bottom-icon {
-    width: 30px;
-    height: 30px;
-    display: block;
-  }
-
-  .mobile-bottom-item[aria-current='page'] {
-    color: var(--primary);
-  }
-
-  .mobile-bottom-item[aria-current='page'] > span:first-child {
-    color: var(--primary);
   }
 
   .display {
