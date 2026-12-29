@@ -1116,21 +1116,6 @@ select {
     animation: aegis-route 280ms ease both;
   }
 
-  html.animations-on .route-view > * > * {
-    animation: aegis-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  html.animations-on .route-view > * > :nth-child(2) { animation-delay: 45ms; }
-  html.animations-on .route-view > * > :nth-child(3) { animation-delay: 90ms; }
-  html.animations-on .route-view > * > :nth-child(4) { animation-delay: 135ms; }
-  html.animations-on .route-view > * > :nth-child(5) { animation-delay: 180ms; }
-  html.animations-on .route-view > * > :nth-child(6) { animation-delay: 225ms; }
-  html.animations-on .route-view > * > :nth-child(7) { animation-delay: 270ms; }
-
-  html.animations-on .flashcard-inner {
-    transition: transform 620ms cubic-bezier(0.2, 0.72, 0.24, 1);
-  }
-
   html.animations-on :is(a[href], button):not(:disabled) {
     transition: transform 180ms ease, box-shadow 180ms ease, color 160ms ease, background-color 160ms ease;
   }
