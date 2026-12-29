@@ -36,6 +36,7 @@ interface Draft {
   fallback: boolean
   truncated: boolean
   quotaExceeded?: boolean
+  offlineFallback?: boolean
   cards: DraftCard[]
   examQuestions: ExamQuestion[]
   studyGuide: StudyGuide
@@ -72,12 +73,14 @@ export function CreateDeck() {
   const [error, setError] = useState<MessageKey | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [health, setHealth] = useState<'local' | 'model' | 'offline'>('local')
+  const [modelNames, setModelNames] = useState<{ standard: string; pro: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
     void fetchHealth().then((result) => {
       if (cancelled) return
       setHealth(!result.online ? 'offline' : result.llmConfigured ? 'model' : 'local')
+      setModelNames(result.models ?? null)
     })
     return () => {
       cancelled = true
@@ -208,12 +211,18 @@ export function CreateDeck() {
       <p className="text-sm text-muted">
         {app.plan === 'pro' ? t(app.locale, 'createProModelHint') : t(app.locale, 'createStandardModelHint')}
       </p>
+      {health === 'model' && modelNames ? (
+        <p className="text-sm text-muted">
+          {t(app.locale, 'createModelName', { model: modelNames[app.plan === 'pro' ? 'pro' : 'standard'] })}
+        </p>
+      ) : null}
       {app.plan === 'pro' ? (
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">{t(app.locale, 'createProModel')}</p>
       ) : (
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'createStandardModel')}</p>
       )}
       <p className="text-sm text-muted">{t(app.locale, 'languageNote')}</p>
+      <p className="text-sm text-muted">{t(app.locale, 'youtubeUnsupported')}</p>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {(
@@ -352,7 +361,10 @@ export function CreateDeck() {
             <p className="mt-1 text-sm text-muted">{t(app.locale, 'previewBody')}</p>
           </div>
           {draft.demo ? <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'demoBanner')}</p> : null}
-          {!draft.demo && draft.fallback ? (
+          {!draft.demo && draft.offlineFallback ? (
+            <p className="banner banner-warn">{t(app.locale, 'offlineBanner')}</p>
+          ) : null}
+          {!draft.demo && draft.fallback && !draft.offlineFallback ? (
             <p className="rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'localBanner')}</p>
           ) : null}
           {!draft.fallback ? <p className="rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'llmBanner')}</p> : null}
@@ -442,6 +454,7 @@ function toDraft(result: GenerateSuccess): Draft {
     fallback: result.fallback,
     truncated: result.truncated,
     quotaExceeded: result.quotaExceeded,
+    offlineFallback: result.offlineFallback,
     cards: result.cards.map((card) => ({ ...card, key: uid('draft') })),
     examQuestions: result.examQuestions?.length ? result.examQuestions : fallback.examQuestions,
     studyGuide: result.studyGuide?.sections?.length ? result.studyGuide : fallback.studyGuide,

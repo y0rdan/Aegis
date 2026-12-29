@@ -1,5 +1,6 @@
 import { mapTopicToDomain } from '../data/certs'
 import type { ExamQuestion, GuideSection, Locale, StudyGuide } from '../types'
+import { isNearDuplicate, normalizeForDedupe } from './chunks'
 import { seededShuffle } from './seed'
 
 export interface PackCard {
@@ -431,16 +432,13 @@ export function preferGuide(model: StudyGuide | null | undefined, local: StudyGu
 }
 
 export function mergeExamQuestions(groups: ExamQuestion[][], cap = MAX_QUESTIONS): ExamQuestion[] {
-  const seen = new Set<string>()
   const out: ExamQuestion[] = []
   const longest = groups.reduce((max, group) => Math.max(max, group.length), 0)
   for (let index = 0; index < longest && out.length < cap; index += 1) {
     for (const group of groups) {
       const question = group[index]
       if (!question || !isExamQuestion(question)) continue
-      const key = question.prompt.toLowerCase()
-      if (seen.has(key)) continue
-      seen.add(key)
+      if (out.some((existing) => isNearDuplicate(existing.prompt, question.prompt))) continue
       out.push(question)
       if (out.length >= cap) break
     }
@@ -465,6 +463,14 @@ export function mergeStudyGuides(guides: Array<StudyGuide | null | undefined>): 
   }
   if (sections.length === 0) return null
   return { summary: clip(usable[0].summary, 500), sections }
+}
+
+function repeatsPrompt(prompt: string, choice: string): boolean {
+  const left = normalizeForDedupe(prompt)
+  const right = normalizeForDedupe(choice)
+  if (!left || !right) return false
+  if (left === right) return true
+  return isNearDuplicate(prompt, choice) && right.length >= Math.min(left.length, 24)
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -502,8 +508,11 @@ export function readModelExtras(value: unknown): { examQuestions: ExamQuestion[]
       texts.push(clean)
     }
     if (texts.length !== 4 || prompt.length < 8) continue
-    const correctIndex = typeof question.correctIndex === 'number' ? question.correctIndex : 0
-    if (correctIndex < 0 || correctIndex > 3) continue
+    if (typeof question.correctIndex !== 'number' || !Number.isInteger(question.correctIndex)) continue
+    const correctIndex = question.correctIndex
+    if (correctIndex < 0 || correctIndex >= texts.length) continue
+    const correctChoice = texts[correctIndex] ?? ''
+    if (!correctChoice || repeatsPrompt(prompt, correctChoice)) continue
     const id = stableId('q', prompt)
     const choices = texts.map((text, index) => ({ id: index === correctIndex ? `${id}:ok` : `${id}:d${index}`, text }))
     const explanation = typeof question.explanation === 'string' ? clip(question.explanation, 500) : texts[correctIndex]
