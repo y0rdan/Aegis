@@ -295,6 +295,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       }
     }
     let modelTier: ModelTier | undefined
+    let generationErrorDetail: string | undefined
     let result
     try {
       result = await buildGeneration(body, {
@@ -303,6 +304,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
           ? async (input) => {
               const completion = await completeDeckWithLlm(env, fetchImpl, input, plan)
               modelTier = completion.modelTier
+              generationErrorDetail = completion.errorDetail
               if (completion.draft) {
                 const route = resolveLlmRoute(env, plan)
                 const cacheKey = await generationCacheKey({
@@ -329,6 +331,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       if (reservedId) await store.releaseGeneration(reservedId)
       if (guestReserved) await store.releaseRate(await guestDailyBucket(request, env), DAY_MS, now)
     }
+    if (!result.ok && generationErrorDetail) return json({ ...result, detail: generationErrorDetail })
     if (result.ok && quotaExceeded) return json({ ...result, quotaExceeded: true, ...(modelTier ? { modelTier } : {}) })
     if (result.ok && modelTier && !result.fallback) return json({ ...result, modelTier })
     return json(result)
