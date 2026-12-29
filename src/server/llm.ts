@@ -582,7 +582,6 @@ function mergeDrafts(
     examQuestions: mergeExamQuestions(
       drafts.map((draft) => draft?.examQuestions ?? []),
     ),
-    studyGuide: null,
     studyGuide,
   }
 }
