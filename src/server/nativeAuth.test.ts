@@ -117,7 +117,12 @@ describe('native iOS API access', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
     expect(response.headers.get('access-control-allow-credentials')).toBe('true')
     const body = (await response.json()) as Record<string, unknown>
-    expect(body).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+    expect(body).toEqual({
+      ok: true,
+      llmConfigured: true,
+      billingEnabled: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
     expect(JSON.stringify(body)).not.toContain('secret')
   })
 })
