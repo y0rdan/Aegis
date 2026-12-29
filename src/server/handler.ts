@@ -117,6 +117,10 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
       ok: true,
       llmConfigured: Boolean(llmApiKey(env)) && !generationDisabled(env),
       billingEnabled: billingConfigured(env),
+      models: {
+        standard: resolveLlmRoute(env, 'free').model,
+        pro: resolveLlmRoute(env, 'pro').model,
+      },
     })
   }
 

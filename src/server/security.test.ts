@@ -76,7 +76,12 @@ describe('transport and browser guards', () => {
   it('does not advertise Stripe or health configuration', async () => {
     const health = await handleApi(new Request('http://aegis-academy.test/api/health'), { LLM_API_KEY: 'secret', APP_ENV: 'production' })
     const healthBody = (await health.json()) as Record<string, unknown>
-    expect(healthBody).toEqual({ ok: true, llmConfigured: true, billingEnabled: false })
+    expect(healthBody).toEqual({
+      ok: true,
+      llmConfigured: true,
+      billingEnabled: false,
+      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+    })
     expect(JSON.stringify(healthBody)).not.toContain('secret')
     expect(health.headers.get('strict-transport-security')).toBe(HSTS)
     const checkout = await handleApi(
