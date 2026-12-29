@@ -484,16 +484,6 @@ html.native-app .site-header {
   border: 1px solid var(--border);
 }
 
-.notebook::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: clamp(1.35rem, 4vw, 2.15rem);
-  width: 2px;
-  background: rgba(34, 211, 238, 0.45);
-}
-
 .modal-scrim {
   inset: auto;
   top: var(--visual-viewport-offset-top);
