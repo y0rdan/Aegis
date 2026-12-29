@@ -110,6 +110,8 @@ html.native-app .site-header {
 .nav-drawer {
   width: min(21rem, calc(100vw - 2.75rem));
   max-width: 100%;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  overscroll-behavior: contain;
   background: #0a111e;
 }
 
@@ -1096,6 +1098,23 @@ select {
 @media (prefers-reduced-motion: no-preference) {
   html.animations-on .route-view {
     animation: aegis-route 280ms ease both;
+  }
+
+  html.animations-on :is(a[href], button):not(:disabled) {
+    transition: transform 180ms ease, box-shadow 180ms ease, color 160ms ease, background-color 160ms ease;
+  }
+
+  html.animations-on :is(a[href], button):not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  html.animations-on .nav-link:hover {
+    transform: translateX(2px);
+    background-color: rgba(34, 211, 238, 0.08);
+  }
+
+  html.animations-on :is(input, select, textarea) {
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
   html.animations-on .dashboard-layout > * {
