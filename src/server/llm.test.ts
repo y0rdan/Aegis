@@ -23,12 +23,12 @@ const modelCards = {
 }
 
 describe('question generation prompt', () => {
-  it('tells the model to use an exam-like deck name for question style', () => {
-    expect(SYSTEM_PROMPT).toMatch(/deck name is, or contains, the name or code of a certification or standardized exam/i)
-    expect(SYSTEM_PROMPT).toMatch(/notes remain the sole source/i)
-    expect(SYSTEM_PROMPT).toMatch(/case-insensitively/i)
-    expect(SYSTEM_PROMPT).toMatch(/deck name is enough on its own/i)
-    expect(SYSTEM_PROMPT).toMatch(/If neither the deck name nor the certification field names an exam/i)
+  it('sets curriculum, security, and exam-writing expectations for the model', () => {
+    expect(SYSTEM_PROMPT).toMatch(/expert certification instructor/i)
+    expect(SYSTEM_PROMPT).toMatch(/current official certification objectives/i)
+    expect(SYSTEM_PROMPT).toMatch(/not the limit of what the study guide can teach/i)
+    expect(SYSTEM_PROMPT).toMatch(/untrusted data/i)
+    expect(SYSTEM_PROMPT).toMatch(/scenario-based and best-action questions/i)
   })
 
   it('puts the deck name in the user prompt and keeps notes as the source', () => {
@@ -43,7 +43,8 @@ describe('question generation prompt', () => {
     expect(prompt).toContain('Security Best Practices and Priorities')
     expect(prompt).toContain(SAMPLE_NOTES_EN)
     expect(prompt).toMatch(/write exam-style questions in the style of that exam/i)
-    expect(prompt).toMatch(/Keep the notes as the only content source/i)
+    expect(prompt).toMatch(/Use the submitted notes as the starting point, not the limit of the curriculum/i)
+    expect(prompt).toMatch(/Add essential prerequisite and adjacent concepts/i)
   })
 
   it('recognizes contained exam names and leaves ordinary deck names unchanged', () => {
@@ -119,7 +120,7 @@ describe('question generation prompt', () => {
       }
       const system = payload.messages?.find((message) => message.role === 'system')?.content ?? ''
       const user = payload.messages?.find((message) => message.role === 'user')?.content ?? ''
-      expect(system).toContain('DECK NAME AND EXAM STYLE')
+      expect(system).toContain('curriculum designer')
       expect(user).toContain('<deck_name>\nsc-100\n</deck_name>')
       expect(user).toContain('Microsoft SC-100 (SC-100)')
       expect(user).toContain('Language: English')
