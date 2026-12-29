@@ -28,6 +28,8 @@ export interface GenerateSuccess {
   truncated: boolean
   quotaExceeded?: boolean
   signInRequired?: boolean
+  offlineFallback?: boolean
+  cached?: boolean
   modelTier?: 'pro' | 'standard'
   title: string
   description: string

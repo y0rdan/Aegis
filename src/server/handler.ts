@@ -13,7 +13,8 @@ import {
   type ApiEnv,
 } from './guards'
 import { clientIp, csrfBlocked, json, sessionSecret } from './http'
-import { completeDeckWithLlm, llmApiKey, type ModelTier } from './llm'
+import { generationCacheKey, parseCachedDraft } from './generationCache'
+import { completeDeckWithLlm, llmApiKey, resolveLlmRoute, type ModelTier } from './llm'
 import { readUser } from './session'
 import { createStore, type AppStore } from './store'
 
@@ -84,16 +85,19 @@ async function rateBucket(env: ApiEnv, prefix: string, request: Request): Promis
   return `${prefix}:${mac.slice(0, 32)}`
 }
 
-async function guestDaily(
+async function guestDailyBucket(request: Request, env: ApiEnv): Promise<string> {
+  return rateBucket(env, 'gen-guest', request)
+}
+
+async function guestDailyExceeded(
   request: Request,
   env: ApiEnv,
   store: ReturnType<typeof createStore>,
   user: { id: string } | null,
-  kind: string,
   now: number,
 ): Promise<Response | null> {
   if (user) return null
-  const hit = await store.hitRate(await rateBucket(env, kind, request), GUEST_DAILY, DAY_MS, now)
+  const hit = await store.peekRate(await guestDailyBucket(request, env), GUEST_DAILY, DAY_MS, now)
   if (hit.allowed) return null
   return json({ ok: false, error: 'sign_in_required', retryAfterSec: hit.retryAfterSec }, 401)
 }
@@ -228,34 +232,98 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
     }
     const key = llmApiKey(env)
     if (key) {
-      const guest = await guestDaily(request, env, store, user, 'gen-guest', now)
+      const guest = await guestDailyExceeded(request, env, store, user, now)
       if (guest) return guest
     }
+    const ipHash = user ? null : (await rateBucket(env, 'usage', request)).slice('usage:'.length)
+    const usageFilter = { userId: user?.id ?? null, ipHash, since: monthStart(now) }
+    const cap = plan === 'pro' ? PRO_MONTHLY_GENERATIONS : FREE_MONTHLY_GENERATIONS
     let quotaExceeded = false
+    let reservedId: string | null = null
+    let guestReserved = false
+    let cacheHit = false
     if (key) {
-      const ipHash = user ? null : (await rateBucket(env, 'usage', request)).slice('usage:'.length)
-      const used = await store.countGenerations({ userId: user?.id ?? null, ipHash, since: monthStart(now) })
-      const cap = plan === 'pro' ? PRO_MONTHLY_GENERATIONS : FREE_MONTHLY_GENERATIONS
+      const route = resolveLlmRoute(env, plan)
+      const cacheKey = await generationCacheKey({
+        text,
+        language: body.language,
+        title: typeof body.title === 'string' ? body.title : '',
+        cert: typeof body.cert === 'string' ? body.cert : '',
+        plan,
+        model: route.model,
+      })
+      const cached = parseCachedDraft((await store.getGenerationCache(cacheKey)) ?? '')
+      if (cached) {
+        cacheHit = true
+        const result = await buildGeneration(body, {
+          resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
+          completeWithLlm: async () => cached,
+        })
+        if (result.ok) return json({ ...result, modelTier: route.modelTier, cached: true })
+        return json(result)
+      }
+      const used = await store.countGenerations(usageFilter)
       quotaExceeded = used >= cap
+      if (!quotaExceeded) {
+        reservedId = randomId('use')
+        const reserved = await store.reserveGeneration(
+          {
+            id: reservedId,
+            userId: user?.id ?? null,
+            ipHash,
+            createdAt: new Date(now).toISOString(),
+          },
+          usageFilter,
+          cap,
+        )
+        if (!reserved) {
+          reservedId = null
+          quotaExceeded = true
+        }
+      }
+      if (!user && !quotaExceeded) {
+        const hit = await store.hitRate(await guestDailyBucket(request, env), GUEST_DAILY, DAY_MS, now)
+        if (!hit.allowed) {
+          if (reservedId) await store.releaseGeneration(reservedId)
+          return json({ ok: false, error: 'sign_in_required', retryAfterSec: hit.retryAfterSec }, 401)
+        }
+        guestReserved = true
+      }
     }
     let modelTier: ModelTier | undefined
-    const result = await buildGeneration(body, {
-      resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
-      completeWithLlm: key && !quotaExceeded
-        ? async (input) => {
-            const completion = await completeDeckWithLlm(env, fetchImpl, input, plan)
-            modelTier = completion.modelTier
-            return completion.draft
-          }
-        : undefined,
-    })
-    if (result.ok && key && !result.fallback && !quotaExceeded) {
-      await store.recordGeneration({
-        id: randomId('use'),
-        userId: user?.id ?? null,
-        ipHash: user ? null : (await rateBucket(env, 'usage', request)).slice('usage:'.length),
-        createdAt: new Date(now).toISOString(),
+    let result
+    try {
+      result = await buildGeneration(body, {
+        resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
+        completeWithLlm: key && !quotaExceeded
+          ? async (input) => {
+              const completion = await completeDeckWithLlm(env, fetchImpl, input, plan)
+              modelTier = completion.modelTier
+              if (completion.draft) {
+                const route = resolveLlmRoute(env, plan)
+                const cacheKey = await generationCacheKey({
+                  text: input.text,
+                  language: input.language,
+                  title: input.title ?? '',
+                  cert: input.cert ?? '',
+                  plan,
+                  model: route.model,
+                })
+                await store.putGenerationCache(cacheKey, JSON.stringify(completion.draft), new Date(now).toISOString())
+              }
+              return completion.draft
+            }
+          : undefined,
       })
+    } catch (error) {
+      if (reservedId) await store.releaseGeneration(reservedId)
+      if (guestReserved) await store.releaseRate(await guestDailyBucket(request, env), DAY_MS, now)
+      throw error
+    }
+    const charged = Boolean(result.ok && key && !result.fallback && !quotaExceeded && !cacheHit)
+    if (!charged) {
+      if (reservedId) await store.releaseGeneration(reservedId)
+      if (guestReserved) await store.releaseRate(await guestDailyBucket(request, env), DAY_MS, now)
     }
     if (result.ok && quotaExceeded) return json({ ...result, quotaExceeded: true, ...(modelTier ? { modelTier } : {}) })
     if (result.ok && modelTier && !result.fallback) return json({ ...result, modelTier })

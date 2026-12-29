@@ -45,13 +45,14 @@ describe('generate API', () => {
         { status: 200 },
       ),
     )
-    const success = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: good })
+    const store = new MemoryStore()
+    const success = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: good, store })
     const successBody = (await success.json()) as { fallback: boolean; title: string }
     expect(successBody.fallback).toBe(false)
     expect(successBody.title).toBe('Synapses')
 
     const junk = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'nope' } }] }), { status: 200 }))
-    const fallback = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk })
+    const fallback = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk, store: new MemoryStore() })
     const fallbackBody = (await fallback.json()) as { ok: boolean; fallback: boolean; cards: unknown[] }
     expect(fallbackBody.ok).toBe(true)
     expect(fallbackBody.fallback).toBe(true)
@@ -119,8 +120,9 @@ describe('generate API', () => {
 
   it('allows the longer cap only for a verified pro plan and caps model output tokens', async () => {
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-      const payload = JSON.parse(String(init?.body)) as { max_tokens?: number }
+      const payload = JSON.parse(String(init?.body)) as { max_tokens?: number; reasoning?: unknown }
       expect(payload.max_tokens).toBe(8_192)
+      expect(payload.reasoning).toBeUndefined()
       return new Response(
         JSON.stringify({
           choices: [
@@ -146,7 +148,7 @@ describe('generate API', () => {
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), title: 'Long' }),
       }),
       { LLM_API_KEY: 'test-key' },
-      { fetchImpl, resolvePlan: async () => 'pro' },
+      { fetchImpl, resolvePlan: async () => 'pro', store: new MemoryStore() },
     )
     expect(response.status).toBe(200)
     expect(fetchImpl).toHaveBeenCalled()
