@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CertBadge, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t } from '../i18n'
-import { freeDeckUsage } from '../lib/limits'
 import { cx } from '../lib/cx'
 import { useApp } from '../state/AppState'
 import { fetchMe } from '../lib/accountApi'
@@ -140,7 +139,6 @@ export function Dashboard() {
   }, [checkout, app.plan])
   const today = todayISO()
   const streak = visibleStreak(app.progress, today)
-  const usage = freeDeckUsage(app.decks)
   const greetingName = app.session.email
     ? app.session.email.split('@')[0].replace(/[._-]+/g, ' ')
     : t(app.locale, 'guest')
@@ -296,9 +294,6 @@ export function Dashboard() {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'yourDecks')}</h2>
-                <p className="mt-1 text-xs font-semibold text-muted">
-                  {app.plan === 'pro' ? t(app.locale, 'proUsage') : t(app.locale, 'freeUsage', usage)}
-                </p>
               </div>
               <Link to="/create" className={inkBtn}>{t(app.locale, 'newDeck')}</Link>
             </div>
