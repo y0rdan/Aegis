@@ -287,7 +287,7 @@ export function Layout() {
           </div>
         </header>
 
-        <nav className="mobile-bottom-nav :hidden" aria-label={t(app.locale, 'navLabel')}>
+        <nav className="mobile-bottom-nav md:hidden" aria-label={t(app.locale, 'navLabel')}>
           <NavLink to="/" end className="mobile-bottom-item">
             <Icon name="home" className="mobile-bottom-icon" />
             <span>{t(app.locale, 'navHome')}</span>
