@@ -275,7 +275,7 @@ export function Layout() {
             <button
               ref={menuTriggerRef}
               type="button"
-              className="btn btn-ink btn-compact shrink-0 hudden sn:inline-flex"
+              className="btn btn-ink btn-compact shrink-0 hidden sm:inline-flex"
               aria-expanded={menuOpen}
               aria-controls="site-menu"
               data-testid="menu-button"
