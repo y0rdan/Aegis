@@ -376,7 +376,6 @@ async function callOnce(
       console.error(
         'LLM empty answer',
         finishReason,
-        providerError?.message,
       )
 
       return {
