@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CertBadge, CheckIcon, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
+import { CertBadge, Pill, inkBtn, primaryBtn, secondaryBtn, sourceKey } from '../components/ui'
 import { t } from '../i18n'
-import { freeDeckUsage } from '../lib/limits'
 import { cx } from '../lib/cx'
-import { isNativeIos } from '../lib/nativeApp'
 import { useApp } from '../state/AppState'
 import { fetchMe } from '../lib/accountApi'
 import { greetingKey, todayISO, visibleStreak } from '../lib/dates'
@@ -141,7 +139,6 @@ export function Dashboard() {
   }, [checkout, app.plan])
   const today = todayISO()
   const streak = visibleStreak(app.progress, today)
-  const usage = freeDeckUsage(app.decks)
   const greetingName = app.session.email
     ? app.session.email.split('@')[0].replace(/[._-]+/g, ' ')
     : t(app.locale, 'guest')
@@ -297,9 +294,6 @@ export function Dashboard() {
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'yourDecks')}</h2>
-                <p className="mt-1 text-xs font-semibold text-muted">
-                  {app.plan === 'pro' ? t(app.locale, 'proUsage') : t(app.locale, 'freeUsage', usage)}
-                </p>
               </div>
               <Link to="/create" className={inkBtn}>{t(app.locale, 'newDeck')}</Link>
             </div>
@@ -355,44 +349,6 @@ export function Dashboard() {
           </div>
         </section>
 
-        <section>
-          <h2 className="font-display text-xl sm:text-2xl">{t(app.locale, 'planCompareTitle')}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">{t(app.locale, 'planCompareBody')}</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <article className="rounded-3xl border border-line bg-card p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'free')}</p>
-              <p className="mt-1 font-display text-2xl">{t(app.locale, 'priceFree')}</p>
-              <ul className="mt-3 space-y-1.5 text-sm">
-                {(['freeFeature1', 'freeFeature2', 'freeFeature3', 'planCompareFreeModel'] as const).map((key) => (
-                  <li key={key} className="flex gap-2">
-                    <CheckIcon />
-                    <span>{t(app.locale, key)}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-            <article className="rounded-3xl border border-ember bg-card p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ember">{t(app.locale, 'pro')}</p>
-              <p className="mt-1 font-display text-2xl">
-                {t(app.locale, 'pricePro')}
-                <span className="ml-1 font-sans text-sm text-muted">{t(app.locale, 'perMonth')}</span>
-              </p>
-              <ul className="mt-3 space-y-1.5 text-sm">
-                {(['proFeature1', 'proFeature2', 'planCompareProModel', 'proFeature4'] as const).map((key) => (
-                  <li key={key} className="flex gap-2">
-                    <CheckIcon />
-                    <span>{t(app.locale, key)}</span>
-                  </li>
-                ))}
-              </ul>
-              {app.plan !== 'pro' && !isNativeIos() ? (
-                <button type="button" className={`${primaryBtn} mt-4`} onClick={() => app.openUpgrade()}>
-                  {t(app.locale, 'upgradeCta')}
-                </button>
-              ) : null}
-            </article>
-          </div>
-        </section>
       </div>
     </div>
   )
