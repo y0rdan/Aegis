@@ -279,6 +279,12 @@ interface CallResult {
   status: number
   draft: LlmDraft | null
   finishReason?: string
+  errorDetail?: string
+}
+
+function safeProviderErrorDetail(status: number, message?: string): string {
+  const safe = (message ?? '').replace(/Bearer\\s+\\S+/gi, '[redacted credential]').replace(/(?:sk|or)-[A-Za-z0-9_-]{12,}/g, '[redacted credential]').replace(/https?:\\/\\/\\S+/gi, '[provider URL]').replace(/[\\r\\n]+/g, ' ').trim().slice(0, 180)
+  return safe ? `Provider returned HTTP ${status}: ${safe}` : `Provider returned HTTP ${status}.`
 }
 
 async function callOnce(
@@ -341,16 +347,16 @@ async function callOnce(
     })
 
     if (!response.ok) {
-      console.error(
-        'LLM HTTP error',
-        response.status,
-        (await response.text()).slice(0, 500),
-      )
-
-      return {
-        status: response.status,
-        draft: null,
+      const responseText = await response.text()
+      let providerMessage: string | undefined
+      try {
+        const parsed = JSON.parse(responseText) as { error?: { message?: unknown } }
+        if (typeof parsed.error?.message === 'string') providerMessage = parsed.error.message
+      } catch {
+        // Do not expose arbitrary HTML or response bodies to the client.
       }
+      console.error('LLM HTTP error', response.status, responseText.slice(0, 500))
+      return { status: response.status, draft: null, errorDetail: safeProviderErrorDetail(response.status, providerMessage) }
     }
 
     const payload = (await response.json()) as {
@@ -369,7 +375,7 @@ async function callOnce(
 
     if (providerError) {
       console.error('LLM provider error', providerError.code, providerError.message)
-      return { status: response.status, draft: null, finishReason }
+      return { status: response.status, draft: null, finishReason, errorDetail: safeProviderErrorDetail(response.status, providerError.message) }
     }
 
     if (!content) {
@@ -382,6 +388,7 @@ async function callOnce(
         status: response.status,
         draft: null,
         finishReason,
+        errorDetail: `Provider returned an empty response (HTTP ${response.status}).`,
       }
     }
 
@@ -399,6 +406,7 @@ async function callOnce(
       status: response.status,
       draft,
       finishReason,
+      ...(!draft ? { errorDetail: `Provider returned an unreadable response (HTTP ${response.status}).` } : {}),
     }
   } catch (error) {
     console.error(
@@ -410,6 +418,7 @@ async function callOnce(
     return {
       status: 0,
       draft: null,
+      errorDetail: 'Network request failed or timed out while contacting the AI provider.',
     }
   } finally {
     clearTimeout(timer)
@@ -423,6 +432,7 @@ export async function completeChunk(
   input: LlmPromptInput,
   model: string,
   deadline = Date.now() + GENERATION_BUDGET_MS,
+  onFailure?: (detail: string) => void,
 ): Promise<LlmDraft | null> {
   let dropFormat = false
   let dropReasoning = false
@@ -446,6 +456,8 @@ export async function completeChunk(
       Math.min(CALL_TIMEOUT_MS, remaining),
       model,
     )
+
+    if (result.errorDetail) onFailure?.(result.errorDetail)
 
     if (result.draft && result.finishReason !== 'length') {
       return result.draft
@@ -527,6 +539,7 @@ async function completeChunks(
   model: string,
   deadline: number,
   prior: Array<LlmDraft | null> = [],
+  onFailure?: (detail: string) => void,
 ): Promise<Array<LlmDraft | null>> {
   const chunks = selectSourceChunks(input.text)
   const drafts = chunks.map((_, index) => prior[index] ?? null)
@@ -546,6 +559,7 @@ async function completeChunks(
         },
         model,
         deadline,
+        onFailure,
       )
     }),
   )
@@ -578,7 +592,7 @@ export async function completeDeckWithLlm(
     cert?: string
   },
   plan: 'free' | 'pro' = 'free',
-): Promise<{ draft: LlmDraft | null; modelTier: ModelTier }> {
+): Promise<{ draft: LlmDraft | null; modelTier: ModelTier; errorDetail?: string }> {
   const key = llmApiKey(env)
 
   if (!key) {
@@ -588,12 +602,13 @@ export async function completeDeckWithLlm(
 
   const deadline = Date.now() + GENERATION_BUDGET_MS
   const route = resolveLlmRoute(env, plan)
-  const drafts = await completeChunks(env, fetchImpl, key, input, route.model, deadline)
+  let errorDetail: string | undefined
+  const drafts = await completeChunks(env, fetchImpl, key, input, route.model, deadline, [], (detail) => { errorDetail = detail })
   const draft = mergeDrafts(drafts, input.title)
   const missing = drafts.some((item) => !item)
 
   if (draft && !missing) return { draft, modelTier: route.modelTier }
 
   if (draft) return { draft, modelTier: route.modelTier }
-  return { draft: null, modelTier: route.modelTier }
+  return { draft: null, modelTier: route.modelTier, errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
 }
