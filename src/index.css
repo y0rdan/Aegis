@@ -948,10 +948,11 @@ select {
   }
 
   .mobile-bottom-icon {
-    width: 30px;
-    height: 30px;
-    display: block;
-  }
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: block;
+}
 
   .mobile-bottom-item[aria-current='page'] {
     color: var(--primary);
