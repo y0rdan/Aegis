@@ -79,23 +79,6 @@ function ArcMetric({
   )
 }
 
-const MODE_ICONS = {
-  cards: 'M8 6h11v13H8zM5 9v11h11',
-  exam: 'M7 3.5h10v17H7zM9.5 8h5M9.5 12h5M9.5 16h3',
-  guide: 'M6 4h8.5L18 7.5V20H6zM9 11h6M9 15h6',
-  drills: 'M12 3.5 14.2 8l4.8.6-3.5 3.3.9 4.8L12 14.6 7.6 16.7l.9-4.8L5 8.6 9.8 8z',
-  readiness: 'M4 19V5M4 19h16M8 15l3-4 3 2 4-6',
-  create: 'M12 5v14M5 12h14',
-} as const
-
-function ModeIcon({ name }: { name: keyof typeof MODE_ICONS }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={MODE_ICONS[name]} />
-    </svg>
-  )
-}
-
 export function Dashboard() {
   const app = useApp()
   const [params, setParams] = useSearchParams()
