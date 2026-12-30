@@ -20,28 +20,17 @@ describe('generate API', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
-  it('accepts a model payload and falls back when the model returns junk', async () => {
+  it('accepts a model payload and returns an error when the model returns junk', async () => {
     const good = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  title: 'Cells',
-                  description: 'From the model',
-                  cards: [
-                    { front: 'One', back: 'First answer', explanation: 'From the source.' },
-                    { front: 'Two', back: 'Second answer', explanation: 'Also from the source.' },
-                    { front: 'Three', back: 'Third answer', explanation: 'Still from the source.' },
-                  ],
-                }),
-              },
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
+      new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+        title: 'Cells',
+        description: 'From the model',
+        cards: [
+          { front: 'One', back: 'First answer', explanation: 'From the source.' },
+          { front: 'Two', back: 'Second answer', explanation: 'Also from the source.' },
+          { front: 'Three', back: 'Third answer', explanation: 'Still from the source.' },
+        ],
+      }) } }] }), { status: 200 }),
     )
     const store = new MemoryStore()
     const success = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: good, store })
@@ -50,11 +39,11 @@ describe('generate API', () => {
     expect(successBody.title).toBe('Synapses')
 
     const junk = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'nope' } }] }), { status: 200 }))
-    const fallback = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk, store: new MemoryStore() })
-    const fallbackBody = (await fallback.json()) as { ok: boolean; fallback: boolean; cards: unknown[] }
-    expect(fallbackBody.ok).toBe(true)
-    expect(fallbackBody.fallback).toBe(true)
-    expect(fallbackBody.cards.length).toBeGreaterThanOrEqual(4)
+    const failed = await handleApi(notesRequest(), { LLM_API_KEY: 'test-key' }, { fetchImpl: junk, store: new MemoryStore() })
+    const failedBody = (await failed.json()) as { ok: boolean; error?: string; detail?: string }
+    expect(failedBody.ok).toBe(false)
+    expect(failedBody.error).toBe('ai_failed')
+    expect(failedBody.detail).toContain('provider')
   })
 
   it('does not build cards when a YouTube link has no captions', async () => {
