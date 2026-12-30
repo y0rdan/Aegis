@@ -80,7 +80,7 @@ describe('transport and browser guards', () => {
       ok: true,
       llmConfigured: true,
       billingEnabled: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
     expect(JSON.stringify(healthBody)).not.toContain('secret')
     expect(health.headers.get('strict-transport-security')).toBe(HSTS)
