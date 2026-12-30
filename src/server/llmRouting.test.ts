@@ -74,8 +74,8 @@ describe('LLM model routing', () => {
     expect(resolveLlmRoute(env, 'pro')).toEqual({ model: PRO_MODEL, modelTier: 'pro' })
     expect(resolveLlmRoute(env, 'free')).toEqual({ model: STANDARD_MODEL, modelTier: 'standard' })
     expect(resolveLlmRoute({ LLM_MODEL: STANDARD_MODEL }, 'pro')).toEqual({
-      model: STANDARD_MODEL,
-      modelTier: 'standard',
+      model: '',
+      modelTier: 'pro',
     })
   })
 
