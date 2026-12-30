@@ -134,7 +134,7 @@ describe('generate API', () => {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(20_001), title: 'Long' }),
       }),
-      { LLM_API_KEY: 'test-key' },
+      { LLM_API_KEY: 'test-key', LLM_MODEL_PRO: 'test-pro-model' },
       { fetchImpl, resolvePlan: async () => 'pro', store: new MemoryStore() },
     )
     expect(response.status).toBe(200)
@@ -244,7 +244,7 @@ describe('health API', () => {
       ok: true,
       llmConfigured: true,
       billingEnabled: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
 
     const withRouter = await handleApi(new Request('http://aegis-academy.test/api/health'), { Open_router_API: 'router-key' })
@@ -252,7 +252,7 @@ describe('health API', () => {
       ok: true,
       llmConfigured: true,
       billingEnabled: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
   })
 
@@ -275,7 +275,7 @@ describe('health API', () => {
       ok: true,
       llmConfigured: false,
       billingEnabled: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
 
     const missing = await handleApi(new Request('http://aegis-academy.test/api/health'), {})
@@ -283,7 +283,7 @@ describe('health API', () => {
       ok: true,
       llmConfigured: false,
       billingEnabled: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
   })
 
@@ -297,7 +297,7 @@ describe('health API', () => {
       ok: true,
       llmConfigured: false,
       billingEnabled: true,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
     expect(JSON.stringify(body)).not.toContain('sk_test_secret')
     expect(JSON.stringify(body)).not.toContain('price_monthly')
