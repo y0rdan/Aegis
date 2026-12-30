@@ -895,7 +895,7 @@ select {
   }
 
   .dashboard-layout {
-    gap: 0.75rem;
+    gap: 1rem;
   }
 
   .dashboard-mode {
@@ -1170,7 +1170,7 @@ select {
 
   .dashboard-panel {
   min-width: 0;
-  padding: 1.25rem;
+  padding: 1.4rem;
   border: 1px solid var(--color-line);
   border-radius: 1.5rem;
   background: var(--color-card);
