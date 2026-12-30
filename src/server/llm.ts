@@ -127,9 +127,6 @@ If the deck name or certification field is, or contains, a certification or stan
 ${share}
 ${compact}
 
-${share}
-${compact}
-
 Source:
 <user_source>
 ${sanitizeSourceText(input.text)}
