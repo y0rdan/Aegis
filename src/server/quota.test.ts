@@ -47,29 +47,22 @@ describe('generation quota and cache', () => {
     const cookie = (signup.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
     const me = (await signup.json()) as { user: { id: string } }
     for (let index = 0; index < FREE_MONTHLY_GENERATIONS - 1; index += 1) {
-      await store.recordGeneration({
-        id: `seed-${index}`,
-        userId: me.user.id,
-        ipHash: null,
-        createdAt: new Date(now).toISOString(),
-      })
+      await store.recordGeneration({ id: `seed-${index}`, userId: me.user.id, ipHash: null, createdAt: new Date(now).toISOString() })
     }
-    const fetchImpl = vi.fn(async () => modelResponse())
+    const request = (text: string) => new Request('http://aegis-academy.test/api/generate', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ sourceType: 'notes', language: 'en', text, title: 'Synapses' }),
+    })
     const env = { LLM_API_KEY: 'test-key' }
-    const deps = { store, fetchImpl, now: () => now, resolvePlan: async () => 'free' as const }
-    const request = (text: string) =>
-      new Request('http://aegis-academy.test/api/generate', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', cookie },
-        body: JSON.stringify({ sourceType: 'notes', language: 'en', text, title: 'Synapses' }),
-      })
+    const deps = { store, fetchImpl: vi.fn(async () => modelResponse()), now: () => now, resolvePlan: async () => 'free' as const }
     const [first, second] = await Promise.all([
       handleApi(request(`${SAMPLE_NOTES_EN}\nRace A`), env, deps),
       handleApi(request(`${SAMPLE_NOTES_EN}\nRace B`), env, deps),
     ])
-    const bodies = [(await first.json()) as { fallback: boolean; quotaExceeded?: boolean }, (await second.json()) as { fallback: boolean; quotaExceeded?: boolean }]
-    expect(bodies.filter((body) => body.quotaExceeded).length).toBe(1)
-    expect(bodies.filter((body) => !body.fallback && !body.quotaExceeded).length).toBe(1)
+    const bodies = [(await first.json()) as { ok: boolean; error?: string }, (await second.json()) as { ok: boolean; error?: string }]
+    expect(bodies.filter((body) => body.error === 'quota').length).toBe(1)
+    expect(bodies.filter((body) => body.ok).length).toBe(1)
     expect(store.usage.filter((event) => event.userId === me.user.id)).toHaveLength(FREE_MONTHLY_GENERATIONS)
   })
 
