@@ -28,7 +28,7 @@ export function AnimationsToggle({ compact = false, collapsed = false }: { compa
         onClick={() => setEnabled(!enabled)}
       >
         {collapsed ? (
-          <span aria-hidden="true">{enabled ? '●' : '○'}</span>
+          <span aria-hidden="true">{enabled ? 'ON' : 'OFF'}</span>
         ) : compact ? (
           <>
             <span>{t(app.locale, 'animationsTitle')}</span>
