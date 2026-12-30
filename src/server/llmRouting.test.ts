@@ -4,8 +4,8 @@ import { handleApi } from './handler'
 import { resolveLlmRoute } from './llm'
 import { MemoryStore } from './store'
 
-const STANDARD_MODEL = 'deepseek/deepseek-v4.1-flash'
-const PRO_MODEL = 'deepseek/deepseek-v4-pro'
+const STANDARD_MODEL = 'x-ai/grok-4.3'
+const PRO_MODEL = 'x-ai/grok-4.7'
 
 const modelCards = {
   choices: [
