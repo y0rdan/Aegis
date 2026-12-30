@@ -7,8 +7,8 @@ import type { Locale } from '../types'
 import type { ApiEnv } from './guards'
 
 export const PROMPT_VERSION = 'aegis-gen-v3'
-export const GENERATION_BUDGET_MS = 140_000
-const CALL_TIMEOUT_MS = 70_000
+export const GENERATION_BUDGET_MS = 240_000
+const CALL_TIMEOUT_MS = 100_000
 const RETRY_BASE_MS = 280
 
 // Reasoning is disabled, so the previous 20k thinking budget is no longer needed.
@@ -361,16 +361,22 @@ async function callOnce(
       ...(!draft ? { errorDetail: `Provider returned an unreadable response (HTTP ${response.status}).` } : {}),
     }
   } catch (error) {
-    console.error(
-      'LLM request failed after ms',
-      Date.now() - started,
-      String(error),
-    )
+    const timedOut = error instanceof Error && error.name === 'AbortError'
+    console.error('LLM request failed', {
+      model,
+      elapsedMs: Date.now() - started,
+      timeoutMs,
+      timedOut,
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      error: String(error),
+    })
 
     return {
       status: 0,
       draft: null,
-      errorDetail: 'Network request failed or timed out while contacting the AI provider.',
+      errorDetail: timedOut
+        ? 'The AI provider did not respond within the request time limit. Try again.'
+        : 'The connection to the AI provider failed. Try again shortly.',
     }
   } finally {
     clearTimeout(timer)
@@ -496,25 +502,31 @@ async function completeChunks(
   const chunks = selectSourceChunks(input.text)
   const drafts = chunks.map((_, index) => prior[index] ?? null)
 
-  await Promise.all(
-    chunks.map(async (text, index) => {
-      if (drafts[index]) return
-      drafts[index] = await completeChunk(
-        env,
-        fetchImpl,
-        key,
-        {
-          ...input,
-          text,
-          chunkCount: chunks.length,
-          chunkIndex: index,
-        },
-        model,
-        deadline,
-        onFailure,
-      )
-    }),
-  )
+  // Keep provider concurrency bounded. Grok 4.3 currently has a single
+  // OpenRouter provider, so firing every source chunk simultaneously can
+  // overload that upstream and cause connection timeouts.
+  for (let batchStart = 0; batchStart < chunks.length; batchStart += 2) {
+    await Promise.all(
+      chunks.slice(batchStart, batchStart + 2).map(async (text, offset) => {
+        const index = batchStart + offset
+        if (drafts[index]) return
+        drafts[index] = await completeChunk(
+          env,
+          fetchImpl,
+          key,
+          {
+            ...input,
+            text,
+            chunkCount: chunks.length,
+            chunkIndex: index,
+          },
+          model,
+          deadline,
+          onFailure,
+        )
+      }),
+    )
+  }
 
   return drafts
 }
