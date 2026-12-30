@@ -181,8 +181,9 @@ describe('LLM model routing', () => {
       { store, fetchImpl, now: () => now },
     )
     const body = (await response.json()) as { ok: boolean; error?: string; detail?: string }
-    expect(response.status).toBe(502)
+    expect(response.status).toBe(200)
     expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 })
