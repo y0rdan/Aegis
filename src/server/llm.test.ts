@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SAMPLE_NOTES_EN } from '../data/samples'
 import { handleApi } from './handler'
-import { SYSTEM_PROMPT, buildLlmUserPrompt, sanitizePromptField } from './llm'
+import { SYSTEM_PROMPT, buildLlmUserPrompt, parseDraft, sanitizePromptField } from './llm'
 import { MemoryStore } from './store'
 
 const modelCards = {
@@ -146,5 +146,22 @@ describe('question generation prompt', () => {
     expect(body.ok).toBe(true)
     expect(body.fallback).toBe(false)
     expect(fetchImpl).toHaveBeenCalled()
+  })
+})
+
+describe('model response compatibility', () => {
+  it('accepts the flashcards field as an alias for cards', () => {
+    const draft = parseDraft(JSON.stringify({
+      title: 'Security Fundamentals',
+      flashcards: [
+        { front: 'What is the CIA triad?', back: 'Confidentiality, integrity, and availability.' },
+        { front: 'What is phishing?', back: 'A deceptive attempt to obtain sensitive information.' },
+        { front: 'What does least privilege mean?', back: 'Grant only the access required to perform a task.' },
+      ],
+      examQuestions: [],
+      studyGuide: { summary: 'Core security concepts.', sections: [] },
+    }), 'Security Fundamentals')
+    expect(draft?.cards).toHaveLength(3)
+    expect(draft?.cards[0]?.front).toBe('What is the CIA triad?')
   })
 })
