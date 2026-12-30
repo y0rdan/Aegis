@@ -432,7 +432,7 @@ describe('generation hardening', () => {
         method: 'POST',
         body: JSON.stringify({ sourceType: 'notes', language: 'en', text: 'x'.repeat(30_000), title: 'Long' }),
       }),
-      { Open_router_API: 'router-key', LLM_API_URL: 'https://openrouter.ai/api/v1/chat/completions' },
+      { Open_router_API: 'router-key', LLM_API_URL: 'https://openrouter.ai/api/v1/chat/completions', LLM_MODEL_PRO: 'test-pro-model' },
       { fetchImpl, resolvePlan: async () => 'pro', store: new MemoryStore() },
     )
     expect(response.status).toBe(200)
