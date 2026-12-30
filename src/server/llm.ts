@@ -550,12 +550,28 @@ export async function completeDeckWithLlm(
   const deadline = Date.now() + GENERATION_BUDGET_MS
   const route = resolveLlmRoute(env, plan)
   let errorDetail: string | undefined
-  const drafts = await completeChunks(env, fetchImpl, key, input, route.model, deadline, [], (detail) => { errorDetail = detail })
-  const draft = mergeDrafts(drafts, input.title)
+  let drafts = await completeChunks(env, fetchImpl, key, input, route.model, deadline, [], (detail) => { errorDetail = detail })
+  let modelTier = route.modelTier
+
+  // For Pro, retry only failed chunks with the configured standard model.
   const missing = drafts.some((item) => !item)
+  const standardModel = standardLlmModel(env)
+  if (plan === 'pro' && route.modelTier === 'pro' && standardModel !== route.model && missing) {
+    const fallbackDrafts = await completeChunks(
+      env,
+      fetchImpl,
+      key,
+      input,
+      standardModel,
+      deadline,
+      drafts,
+      (detail) => { errorDetail = detail },
+    )
+    if (fallbackDrafts.some((item, index) => !drafts[index] && item)) modelTier = 'standard'
+    drafts = fallbackDrafts
+  }
 
-  if (draft && !missing) return { draft, modelTier: route.modelTier }
-
-  if (draft) return { draft, modelTier: route.modelTier }
-  return { draft: null, modelTier: route.modelTier, errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
+  const draft = mergeDrafts(drafts, input.title)
+  if (draft) return { draft, modelTier }
+  return { draft: null, modelTier, errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
 }
