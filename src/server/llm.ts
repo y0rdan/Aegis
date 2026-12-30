@@ -106,8 +106,14 @@ export function buildLlmUserPrompt(input: LlmPromptInput): string {
 
   return `Language: ${language}. Write every field in this language.
 ${certPromptBlock(resolvedCert, input.language)}
-Deck: <deck_name>${title}</deck_name>
-Certification: <cert_name>${certField}</cert_name>
+Deck name:
+<deck_name>
+${title}
+</deck_name>
+Certification field:
+<cert_name>
+${certField}
+</cert_name>
 Use deck/certification labels only for title and exam framing. If a certification is named, follow its exam style; do not treat the label as a source of facts.
 ${share} ${compact}
 
