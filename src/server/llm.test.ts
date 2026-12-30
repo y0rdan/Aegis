@@ -43,7 +43,7 @@ describe('question generation prompt', () => {
     expect(prompt).toContain('Security Best Practices and Priorities')
     expect(prompt).toContain(SAMPLE_NOTES_EN)
     expect(prompt).toMatch(/write exam-style questions in the style of that exam/i)
-    expect(prompt).toMatch(/Use the submitted notes as the starting point, not the limit of the curriculum/i)
+    expect(prompt).toMatch(/For the study guide only, use the notes as the starting point, not the limit of the curriculum/i)
     expect(prompt).toMatch(/Add essential prerequisite and adjacent concepts/i)
   })
 
