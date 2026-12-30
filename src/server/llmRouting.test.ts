@@ -172,7 +172,7 @@ describe('LLM model routing', () => {
     expect(fetchImpl.mock.calls.every((call) => modelFromCall(call) === PRO_MODEL)).toBe(true)
   })
 
-  it('uses LLM_MODEL for Pro members when LLM_MODEL_PRO is unset', async () => {
+  it('fails closed instead of downgrading Pro members when LLM_MODEL_PRO is unset', async () => {
     const { store, now, cookie } = await signedInUser('pro', 'trialing')
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify(modelCards), { status: 200 }))
     const response = await handleApi(
@@ -180,10 +180,9 @@ describe('LLM model routing', () => {
       { LLM_API_KEY: 'test-key', LLM_MODEL: STANDARD_MODEL },
       { store, fetchImpl, now: () => now },
     )
-    const body = (await response.json()) as { modelTier?: string; fallback: boolean }
-    expect(response.status).toBe(200)
-    expect(body.fallback).toBe(false)
-    expect(body.modelTier).toBe('standard')
-    expect(fetchImpl.mock.calls.every((call) => modelFromCall(call) === STANDARD_MODEL)).toBe(true)
+    const body = (await response.json()) as { ok: boolean; error?: string; detail?: string }
+    expect(response.status).toBe(502)
+    expect(body.ok).toBe(false)
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 })
