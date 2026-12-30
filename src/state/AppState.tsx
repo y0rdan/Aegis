@@ -174,7 +174,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             .getSession()
             .catch(() => guestSession()),
         ])
-        const loaded = hydrate(await repo.load())
+        const loaded = applyBrowserLanguage(hydrate(await repo.load()))
         if (cancelled) return
         await repo.saveSettings(loaded.settings)
         repoRef.current = repo
@@ -220,7 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const repo = new AccountRepository()
     const pro = accountHasProAccess(user)
     repo.setPlan(pro ? 'pro' : 'free')
-    const loaded = hydrate(await repo.load())
+    const loaded = applyBrowserLanguage(hydrate(await repo.load()))
     loaded.settings.language = snapshotRef.current?.settings.language ?? loaded.settings.language
     loaded.settings.plan = pro ? 'pro' : 'free'
     repoRef.current = repo
@@ -243,7 +243,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signOutAccount = async () => {
     await apiSignOut()
     const { repo, mode: storageMode } = await createRepository()
-    const loaded = hydrate(await repo.load())
+    const loaded = applyBrowserLanguage(hydrate(await repo.load()))
     await repo.saveSettings(loaded.settings)
     repoRef.current = repo
     setMode(storageMode)
