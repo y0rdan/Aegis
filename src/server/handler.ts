@@ -256,7 +256,12 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
         plan,
         model: route.model,
       })
-      const cached = parseCachedDraft((await store.getGenerationCache(cacheKey)) ?? '')
+      let cached = null
+      try {
+        cached = parseCachedDraft((await store.getGenerationCache(cacheKey)) ?? '')
+      } catch (error) {
+        deps.log?.(`Generation cache read failed; continuing without cache: ${error instanceof Error ? error.message : String(error)}`)
+      }
       if (cached) {
         cacheHit = true
         const result = await buildGeneration(body, {
@@ -316,7 +321,11 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
                   plan,
                   model: route.model,
                 })
-                await store.putGenerationCache(cacheKey, JSON.stringify(completion.draft), new Date(now).toISOString())
+                try {
+                  await store.putGenerationCache(cacheKey, JSON.stringify(completion.draft), new Date(now).toISOString())
+                } catch (error) {
+                  deps.log?.(`Generation cache write failed; returning generated deck: ${error instanceof Error ? error.message : String(error)}`)
+                }
               }
               return completion.draft
             }
