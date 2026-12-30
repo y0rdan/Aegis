@@ -553,24 +553,8 @@ export async function completeDeckWithLlm(
   let drafts = await completeChunks(env, fetchImpl, key, input, route.model, deadline, [], (detail) => { errorDetail = detail })
   let modelTier = route.modelTier
 
-  // For Pro, retry only failed chunks with the configured standard model.
-  const missing = drafts.some((item) => !item)
-  const standardModel = standardLlmModel(env)
-  if (plan === 'pro' && route.modelTier === 'pro' && standardModel !== route.model && missing) {
-    const fallbackDrafts = await completeChunks(
-      env,
-      fetchImpl,
-      key,
-      input,
-      standardModel,
-      deadline,
-      drafts,
-      (detail) => { errorDetail = detail },
-    )
-    if (fallbackDrafts.some((item, index) => !drafts[index] && item)) modelTier = 'standard'
-    drafts = fallbackDrafts
-  }
-
+  // Keep every Pro request on the Pro model. If it fails, return an error
+  // rather than silently retrying any chunks on the standard model.
   const draft = mergeDrafts(drafts, input.title)
   if (draft) return { draft, modelTier }
   return { draft: null, modelTier, errorDetail: errorDetail ?? 'The AI provider did not return a usable response.' }
