@@ -121,7 +121,7 @@ describe('native iOS API access', () => {
       ok: true,
       llmConfigured: true,
       billingEnabled: false,
-      models: { standard: 'gpt-4o-mini', pro: 'gpt-4o-mini' },
+      models: { standard: 'gpt-4o-mini', pro: '' },
     })
     expect(JSON.stringify(body)).not.toContain('secret')
   })
