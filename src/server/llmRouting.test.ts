@@ -162,12 +162,10 @@ describe('LLM model routing', () => {
       { LLM_API_KEY: 'test-key', LLM_MODEL: STANDARD_MODEL, LLM_MODEL_PRO: PRO_MODEL },
       { store, fetchImpl, now: () => now },
     )
-    const body = (await response.json()) as { ok: boolean; fallback: boolean; modelTier?: string; cards: unknown[] }
+    const body = (await response.json()) as { ok: boolean; error?: string }
     expect(response.status).toBe(200)
-    expect(body.ok).toBe(true)
-    expect(body.fallback).toBe(true)
-    expect(body.modelTier).toBeUndefined()
-    expect(body.cards.length).toBeGreaterThanOrEqual(3)
+    expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
     expect(fetchImpl.mock.calls.some((call) => modelFromCall(call) === PRO_MODEL)).toBe(true)
     expect(fetchImpl.mock.calls.every((call) => modelFromCall(call) === PRO_MODEL)).toBe(true)
   })
