@@ -1168,9 +1168,9 @@ select {
     transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
-  html.animations-on .dashboard-panel {
+  .dashboard-panel {
   min-width: 0;
-  padding: 1rem;
+  padding: 1.25rem;
   border: 1px solid var(--color-line);
   border-radius: 1.5rem;
   background: var(--color-card);
