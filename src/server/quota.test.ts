@@ -73,12 +73,13 @@ describe('generation quota and cache', () => {
     expect(store.usage.filter((event) => event.userId === me.user.id)).toHaveLength(FREE_MONTHLY_GENERATIONS)
   })
 
-  it('does not charge a guest when the model fails', async () => {
+  it('does not charge a guest when the remote model fails', async () => {
     const store = new MemoryStore()
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: 'nope' } }] }), { status: 200 }))
     const response = await handleApi(generateRequest(), { LLM_API_KEY: 'test-key' }, { store, fetchImpl, now: () => 1_700_000_000_000 })
-    const body = (await response.json()) as { fallback: boolean }
-    expect(body.fallback).toBe(true)
+    const body = (await response.json()) as { ok: boolean; error?: string }
+    expect(body.ok).toBe(false)
+    expect(body.error).toBe('ai_failed')
     expect(store.usage).toHaveLength(0)
     const guestKey = [...store.rates.keys()].find((key) => key.startsWith('gen-guest:'))
     expect(guestKey ? store.rates.get(guestKey)?.count ?? 0 : 0).toBe(0)
