@@ -927,13 +927,15 @@ select {
   }
 
   .mobile-bottom-item {
-    display: flex;
+    display: grid;
+    width: 100%;
     min-width: 0;
     min-height: 4.5rem;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
+    grid-template-rows: 26px auto;
+    align-content: center;
+    justify-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.1rem;
     border: 0;
     border-radius: 0.75rem;
     background: transparent;
@@ -941,7 +943,15 @@ select {
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.1;
+    text-align: center;
     text-decoration: none;
+  }
+
+  .mobile-bottom-item > span {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    text-align: center;
   }
 
   .mobile-bottom-item > span:first-child {
@@ -951,11 +961,13 @@ select {
   }
 
   .mobile-bottom-icon {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
-  display: block;
-}
+    display: block;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    justify-self: center;
+    align-self: center;
+  }
 
   .mobile-bottom-item[aria-current='page'] {
     color: var(--primary);
