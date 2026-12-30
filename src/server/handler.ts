@@ -294,6 +294,7 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
         guestReserved = true
       }
     }
+    if (quotaExceeded) return json({ ok: false, error: 'quota' }, 429)
     let modelTier: ModelTier | undefined
     let generationErrorDetail: string | undefined
     let result
