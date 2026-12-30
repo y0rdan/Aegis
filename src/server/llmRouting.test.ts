@@ -150,7 +150,7 @@ describe('LLM model routing', () => {
     expect(fetchImpl.mock.calls.every((call) => modelFromCall(call) === STANDARD_MODEL)).toBe(true)
   })
 
-  it('falls back to LLM_MODEL when the Pro model is rate-limited or errors', async () => {
+  it('does not downgrade Pro requests to LLM_MODEL when the Pro model is rate-limited or errors', async () => {
     const { store, now, cookie } = await signedInUser('pro', 'active')
     const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const payload = JSON.parse(String(init?.body ?? '{}')) as { model?: string }
@@ -165,11 +165,11 @@ describe('LLM model routing', () => {
     const body = (await response.json()) as { ok: boolean; fallback: boolean; modelTier?: string; cards: unknown[] }
     expect(response.status).toBe(200)
     expect(body.ok).toBe(true)
-    expect(body.fallback).toBe(false)
-    expect(body.modelTier).toBe('standard')
+    expect(body.fallback).toBe(true)
+    expect(body.modelTier).toBeUndefined()
     expect(body.cards.length).toBeGreaterThanOrEqual(3)
     expect(fetchImpl.mock.calls.some((call) => modelFromCall(call) === PRO_MODEL)).toBe(true)
-    expect(fetchImpl.mock.calls.some((call) => modelFromCall(call) === STANDARD_MODEL)).toBe(true)
+    expect(fetchImpl.mock.calls.every((call) => modelFromCall(call) === PRO_MODEL)).toBe(true)
   })
 
   it('uses LLM_MODEL for Pro members when LLM_MODEL_PRO is unset', async () => {
