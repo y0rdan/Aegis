@@ -1055,6 +1055,17 @@ select {
   }
 }
 
+@keyframes aegis-drawer-in {
+  from {
+    opacity: 0.72;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes aegis-route {
   from {
     opacity: 0;
@@ -1115,6 +1126,14 @@ select {
 @media (prefers-reduced-motion: no-preference) {
   html.animations-on .route-view {
     animation: aegis-route 280ms ease both;
+  }
+
+  html.animations-on .flashcard-inner {
+    transition: transform 620ms cubic-bezier(0.2, 0.72, 0.24, 1);
+  }
+
+  html.animations-on .nav-drawer {
+    animation: aegis-drawer-in 260ms ease both;
   }
 
   html.animations-on :is(a[href], button):not(:disabled) {
