@@ -1,3 +1,7 @@
+/**
+ * Module overview: Sample study material used for previews, demonstrations, or starter content.
+ */
+
 import { addDays } from '../lib/dates'
 import type { Card, Deck, ExamQuestion, Snapshot, StudyGuide } from '../types'
 export const SAMPLE_NOTES_EN = `CIA triad: Confidentiality, integrity, and availability.
