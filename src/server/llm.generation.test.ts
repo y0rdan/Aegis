@@ -60,9 +60,12 @@ describe('generation prompt and retries', () => {
   it('keeps the system prompt much shorter and still detects exam names', () => {
     expect(SYSTEM_PROMPT.length).toBeLessThan(6_000)
     expect(SYSTEM_PROMPT).toMatch(/certification names guide exam style/i)
-    expect(SYSTEM_PROMPT).toMatch(/use only facts supported by the submitted source/i)
+    expect(SYSTEM_PROMPT).toMatch(/use only facts explicitly supported by the submitted source/i)
     expect(SYSTEM_PROMPT).toMatch(/certification educator/i)
     expect(SYSTEM_PROMPT).toMatch(/teach the subject beyond the notes/i)
+    expect(SYSTEM_PROMPT).toMatch(/verify that its keyed choice is uniquely correct/i)
+    expect(SYSTEM_PROMPT).toMatch(/2–3 sentence explanation of why\/how/i)
+    expect(SYSTEM_PROMPT).toMatch(/common misconceptions/i)
   })
 
   it('asks for Spanish output and strips injected source tags', () => {
