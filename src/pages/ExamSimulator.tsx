@@ -4,10 +4,10 @@ import { t } from '../i18n'
 import { formatClock } from '../lib/dates'
 import { cx } from '../lib/cx'
 import { uid } from '../lib/ids'
-import { toMissed } from '../lib/missed'
+import { openMissCount, toMissed } from '../lib/missed'
 import { calculateReadiness, readinessKey, type ReadinessResult } from '../lib/readiness'
 import { seededShuffle } from '../lib/seed'
-import { ensurePack } from '../lib/studyPack'
+import { dedupeExamQuestions, ensurePack } from '../lib/studyPack'
 import { useRevealAction, useScrollPageTop } from '../lib/useActionScroll'
 import { CertBadge } from '../components/ui'
 import { useApp } from '../state/AppState'
@@ -29,7 +29,7 @@ export function ExamSimulator() {
   const deck = app.decks.find((item) => item.id === deckId)
   const saved = Boolean((location.state as { saved?: boolean } | null)?.saved)
   const pack = useMemo(() => (deck ? ensurePack(deck) : null), [deck])
-  const questions = pack?.examQuestions ?? []
+  const questions = useMemo(() => dedupeExamQuestions(pack?.examQuestions ?? []), [pack])
   const [mode, setMode] = useState<ExamMode | null>(null)
   const [order, setOrder] = useState<ExamQuestion[]>([])
   const [index, setIndex] = useState(0)
@@ -51,7 +51,7 @@ export function ExamSimulator() {
       examAttempts: (app.progress.examAttempts ?? []).filter((attempt) => attempt.deckId === deck.id),
       quizAttempts: app.progress.quizAttempts.filter((attempt) => attempt.deckId === deck.id),
       bankTopics: [...new Set(pack.examQuestions.map((question) => question.topic))],
-      missedOpen: (app.progress.missed ?? []).filter((item) => item.deckId === deck.id).length,
+      missedOpen: openMissCount(app.progress.missed ?? [], deck.id, pack.examQuestions),
       missedCleared: (app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`)).length,
     })
   }, [app.progress, deck, pack])
@@ -110,7 +110,10 @@ export function ExamSimulator() {
       topicMap.set(question.topic, stat)
     }
     const topicStats = [...topicMap.entries()].map(([topic, stat]) => ({ topic, ...stat }))
-    const open = new Set((app.progress.missed ?? []).filter((item) => item.deckId === deck.id).map((item) => item.questionId))
+    const bankIds = new Set(pack.examQuestions.map((question) => question.id))
+    const open = new Set(
+      (app.progress.missed ?? []).filter((item) => item.deckId === deck.id && bankIds.has(item.questionId)).map((item) => item.questionId),
+    )
     for (const item of clearIds) open.delete(item.questionId)
     for (const item of addMissed) open.add(item.questionId)
     const priorCleared = new Set((app.progress.masteredIds ?? []).filter((id) => id.startsWith(`${deck.id}:`))).size
