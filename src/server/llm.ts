@@ -21,7 +21,11 @@ const RETRY_BASE_MS = 280
 const OUTPUT_TOKENS = Math.max(MAX_OUTPUT_TOKENS, 8_192)
 
 export function llmApiKey(env: ApiEnv): string | undefined {
-  const key = env.LLM_API_KEY?.trim() || env.Open_router_API?.trim()
+  const legacy = env.Open_router_API?.trim()
+  // The legacy secret may hold an xAI key; an OpenRouter key must never reach xAI.
+  const key = env.LLM_API_URL?.includes('api.x.ai')
+    ? env.XAI_API_KEY?.trim() || env.LLM_API_KEY?.trim() || (legacy?.startsWith('xai-') ? legacy : undefined)
+    : env.LLM_API_KEY?.trim() || legacy
   return key || undefined
 }
 
@@ -270,6 +274,8 @@ async function callOnce(
 
   if (url.includes('openrouter.ai')) {
     body.reasoning = { effort: 'low' }
+  } else if (url.includes('api.x.ai')) {
+    body.reasoning_effort = 'low'
   }
 
   try {
