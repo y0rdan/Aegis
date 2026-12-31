@@ -606,6 +606,16 @@ select {
   line-height: 1.2;
 }
 
+/* Match Lumen's dashboard grid so each section receives the same even spacing. */
+.dashboard-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.dashboard-layout > * {
+  margin-top: 0;
+}
+
 /* Center action grid: 2 columns on phones, 4 columns on wider screens. */
 .dashboard-mode-grid {
   display: grid;
