@@ -13,13 +13,11 @@ import { mergeExamQuestions, readModelExtras } from '../lib/studyPack'
 import type { Locale } from '../types'
 import type { ApiEnv } from './guards'
 
-// Faster provider time budgets keep the UI responsive while retries remain bounded.
 export const PROMPT_VERSION = 'aegis-gen-v5'
-export const GENERATION_BUDGET_MS = 120_000
-const CALL_TIMEOUT_MS = 45_000
+export const GENERATION_BUDGET_MS = 240_000
+const CALL_TIMEOUT_MS = 100_000
 const RETRY_BASE_MS = 280
 
-// Reasoning is disabled, so the previous 20k thinking budget is no longer needed.
 const OUTPUT_TOKENS = Math.max(MAX_OUTPUT_TOKENS, 8_192)
 
 export function llmApiKey(env: ApiEnv): string | undefined {
@@ -238,7 +236,6 @@ async function callOnce(
   key: string,
   input: LlmPromptInput,
   dropFormat: boolean,
-  dropReasoning: boolean,
   timeoutMs: number,
   model: string,
 ): Promise<CallResult> {
@@ -269,8 +266,8 @@ async function callOnce(
     body.response_format = { type: 'json_object' }
   }
 
-  if ((url.includes('openrouter.ai') || Boolean(env.Open_router_API?.trim())) && !dropReasoning) {
-    body.reasoning = { effort: 'none' }
+  if (url.includes('openrouter.ai')) {
+    body.reasoning = { effort: 'low' }
   }
 
   try {
@@ -387,7 +384,6 @@ export async function completeChunk(
   onFailure?: (detail: string) => void,
 ): Promise<LlmDraft | null> {
   let dropFormat = false
-  let dropReasoning = false
   let compact = Boolean(input.compact)
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -404,7 +400,6 @@ export async function completeChunk(
       key,
       { ...input, compact },
       dropFormat,
-      dropReasoning,
       Math.min(CALL_TIMEOUT_MS, remaining),
       model,
     )
@@ -428,12 +423,10 @@ export async function completeChunk(
       result.status >= 500 ||
       result.status === 0 ||
       result.status === 200 ||
-      ((result.status === 400 || result.status === 404) && (!dropFormat || !dropReasoning))
+      ((result.status === 400 || result.status === 404) && !dropFormat)
 
     if ((result.status === 400 || result.status === 404) && !dropFormat) {
       dropFormat = true
-    } else if ((result.status === 400 || result.status === 404) && !dropReasoning) {
-      dropReasoning = true
     }
 
     if (!retryable) return null

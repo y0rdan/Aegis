@@ -21,6 +21,42 @@ const modelCards = {
 }
 
 describe('generation prompt and retries', () => {
+  it('succeeds on the first request when the provider requires reasoning', async () => {
+    const fetchImpl = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { reasoning?: { effort?: string } }
+      if (body.reasoning?.effort === 'none') {
+        return Response.json({ error: { message: 'Reasoning is mandatory for this endpoint and cannot be disabled.' } }, { status: 400 })
+      }
+      expect(body.reasoning).toEqual({ effort: 'low' })
+      return Response.json(modelCards)
+    })
+    const draft = await completeChunk(
+      { LLM_API_KEY: 'k', LLM_API_URL: 'https://openrouter.ai/api/v1/chat/completions' },
+      fetchImpl,
+      'k',
+      { text: SAMPLE_NOTES_EN, language: 'en' },
+      'test-model',
+    )
+    expect(draft?.cards).toHaveLength(3)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts a provider response that takes longer than 45 seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchImpl = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+        setTimeout(() => resolve(new Response(JSON.stringify(modelCards))), 46_000)
+      }))
+      const pending = completeChunk({ LLM_API_KEY: 'k' }, fetchImpl, 'k', { text: SAMPLE_NOTES_EN, language: 'en' }, 'test-model')
+      await vi.advanceTimersByTimeAsync(46_000)
+      expect((await pending)?.cards).toHaveLength(3)
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps the system prompt much shorter and still detects exam names', () => {
     expect(SYSTEM_PROMPT.length).toBeLessThan(6_000)
     expect(SYSTEM_PROMPT).toMatch(/certification names guide exam style/i)
