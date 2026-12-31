@@ -1,3 +1,7 @@
+/**
+ * Module overview: Small control for enabling or disabling interface animations while respecting the user's motion preference.
+ */
+
 import { ANIMATIONS_ENABLED } from '../lib/animations'
 import { useAnimationsPreference } from '../lib/useAnimations'
 import { t } from '../i18n'
