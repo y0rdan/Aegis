@@ -1,4 +1,8 @@
 /**
+ * Module overview: Animation utilities shared by interactive components. They provide reusable motion behavior and respect the application's animation settings.
+ */
+
+/**
  * Master kill switch for dashboard dials motion, page animations, and related color
  * treatment. Set this to `false` to restore today's static UI everywhere, ignoring
  * the saved user preference.
