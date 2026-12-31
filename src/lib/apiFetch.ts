@@ -1,3 +1,7 @@
+/**
+ * Module overview: Fetch wrapper for API calls. It standardizes request construction, response parsing, and error handling for client-server communication.
+ */
+
 import { apiCredentials, apiUrl } from './apiBase'
 import { isNativeApp, readNativeSessionToken } from './nativeApp'
 

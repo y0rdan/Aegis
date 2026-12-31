@@ -1,3 +1,7 @@
+/**
+ * Module overview: Checkout intent helpers that preserve the user's intended subscription action across the checkout handoff or return flow.
+ */
+
 import type { AccountUser } from './accountApi'
 import type { PriceId } from './pricing'
 import { isPriceId } from './pricing'
