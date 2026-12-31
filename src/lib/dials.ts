@@ -1,3 +1,7 @@
+/**
+ * Module overview: Dashboard dial calculations and formatting helpers used to present progress and readiness metrics.
+ */
+
 /** Shared color thresholds for the Home dashboard dials. */
 export const DIAL_COLOR_THRESHOLDS = {
   /** Below this percent the dial is red. */

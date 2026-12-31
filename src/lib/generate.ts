@@ -1,3 +1,7 @@
+/**
+ * Module overview: Study deck generation orchestration. It prepares source input, calls the server generation endpoint, and handles local fallback behavior and generated results.
+ */
+
 import { resolveGenerationCert } from '../data/certs'
 import type { ExamQuestion, Locale, StudyGuide } from '../types'
 import { interleaveCards } from './chunks'

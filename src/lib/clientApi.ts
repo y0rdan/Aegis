@@ -1,3 +1,7 @@
+/**
+ * Module overview: Client-side API facade for generation and account operations. It centralizes request payloads and server response handling.
+ */
+
 import type { Locale, Plan } from '../types'
 import type { TranscriptResult } from './youtubeTranscript'
 import { apiFetch } from './apiFetch'

@@ -1,3 +1,7 @@
+/**
+ * Module overview: Date and time helpers used for consistent formatting, comparison, and scheduling throughout the application.
+ */
+
 export function todayISO(now = new Date()): string {
   const year = now.getFullYear()
   const month = String(now.getMonth() + 1).padStart(2, '0')
