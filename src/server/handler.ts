@@ -5,7 +5,7 @@
  * Client input must not override server-verified account entitlements.
  */
 
-import { buildGeneration, type GenerateInput } from '../lib/generate'
+import { buildGeneration, type GenerateInput, type LlmDraft } from '../lib/generate'
 import { FREE_MONTHLY_GENERATIONS, PRO_MONTHLY_GENERATIONS } from '../lib/pricing'
 import { FREE_INPUT_CAP, PRO_INPUT_CAP } from '../lib/pricing'
 import { handleAuthRoutes, type AuthLimits } from './authRoutes'
@@ -315,19 +315,33 @@ export async function handleApi(request: Request, env: ApiEnv = {}, deps: ApiDep
         resolveTitle: (url) => fetchOembedTitle(url, fetchImpl),
         completeWithLlm: key && !quotaExceeded
           ? async (input) => {
+              // Check the exact prompt/model cache before contacting the provider.
+              // Repeated decks can then return immediately instead of making a network request.
+              const route = resolveLlmRoute(env, plan)
+              const cacheKey = await generationCacheKey({
+                text: input.text,
+                language: input.language,
+                title: input.title ?? '',
+                cert: input.cert ?? '',
+                plan,
+                model: route.model,
+              })
+              let cached: LlmDraft | null = null
+              try {
+                cached = await store.getGenerationCache(cacheKey).then((payload) => {
+                  return payload ? parseCachedDraft(payload) : null
+                })
+              } catch (error) {
+                deps.log?.(`Generation cache read failed; continuing without cache: ${error instanceof Error ? error.message : String(error)}`)
+              }
+              if (cached) {
+                modelTier = route.modelTier
+                return cached
+              }
               const completion = await completeDeckWithLlm(env, fetchImpl, input, plan)
               modelTier = completion.modelTier
               generationErrorDetail = completion.errorDetail
               if (completion.draft) {
-                const route = resolveLlmRoute(env, plan)
-                const cacheKey = await generationCacheKey({
-                  text: input.text,
-                  language: input.language,
-                  title: input.title ?? '',
-                  cert: input.cert ?? '',
-                  plan,
-                  model: route.model,
-                })
                 try {
                   await store.putGenerationCache(cacheKey, JSON.stringify(completion.draft), new Date(now).toISOString())
                 } catch (error) {

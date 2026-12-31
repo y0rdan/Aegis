@@ -13,9 +13,10 @@ import { mergeExamQuestions, readModelExtras } from '../lib/studyPack'
 import type { Locale } from '../types'
 import type { ApiEnv } from './guards'
 
-export const PROMPT_VERSION = 'aegis-gen-v4'
-export const GENERATION_BUDGET_MS = 240_000
-const CALL_TIMEOUT_MS = 100_000
+// Faster provider time budgets keep the UI responsive while retries remain bounded.
+export const PROMPT_VERSION = 'aegis-gen-v5'
+export const GENERATION_BUDGET_MS = 120_000
+const CALL_TIMEOUT_MS = 45_000
 const RETRY_BASE_MS = 280
 
 // Reasoning is disabled, so the previous 20k thinking budget is no longer needed.

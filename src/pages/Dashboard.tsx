@@ -15,6 +15,22 @@ import { useAnimatedPercent } from '../lib/useAnimatedPercent'
 import { useAnimationsPreference } from '../lib/useAnimations'
 import type { Deck } from '../types'
 
+// The dashboard uses one consistent action-grid pattern across desktop and mobile.
+// These SVG paths keep the center navigation icons available without extra icon dependencies.
+const DASHBOARD_MODES = [
+  { to: '/flashcards', icon: 'M8 6h11v13H8zM5 9v11h11', labelKey: 'navFlashcards' as const },
+  { to: '/exam', icon: 'M7 3.5h10v17H7zM9.5 8h5M9.5 12h5M9.5 16h3', labelKey: 'navExam' as const },
+  { to: '/guide', icon: 'M6 4h8.5L18 7.5V20H6zM9 11h6M9 15h6', labelKey: 'navGuide' as const },
+  { to: '/drills', icon: 'M12 3.5 14.2 8l4.8.6-3.5 3.3.9 4.8L12 14.6 7.6 16.7l.9-4.8L5 8.6 9.8 8z', labelKey: 'navDrills' as const },
+] as const
+
+function DashboardModeIcon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  )
+}
 
 function deckProgress(deck: Deck, progress: { examAttempts?: { deckId: string | null }[]; quizAttempts: { deckId: string | null }[]; masteredIds?: string[] }, today: string) {
   const due = deck.cards.filter((card) => card.due <= today).length
@@ -211,7 +227,16 @@ export function Dashboard() {
           />
         </section>
 
-        
+        <section className="dashboard-panel" aria-label={t(app.locale, 'readinessTitle')}>
+          <div className="dashboard-mode-grid">
+            {DASHBOARD_MODES.map((mode) => (
+              <Link key={mode.to} to={mode.to} className="dashboard-mode">
+                <DashboardModeIcon path={mode.icon} />
+                <strong>{t(app.locale, mode.labelKey)}</strong>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         <section className="dashboard-panel">
           <article className="dashboard-qod rounded-3xl border border-line bg-card p-4">
