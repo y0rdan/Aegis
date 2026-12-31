@@ -164,7 +164,7 @@ const securityGuide: StudyGuide = {
     },
   ],
 }
-function securityDeck(today: string): Deck {
+export function createSampleDeck(today: string): Deck {
   const later = { interval: 6, repetitions: 2, ease: 2.6, dueIn: 4 }
   return {
     id: 'starter-security-plus',
@@ -190,7 +190,8 @@ function securityDeck(today: string): Deck {
     studyGuide: securityGuide,
   }
 }
-export function createSeed(today: string): Snapshot {
+/** Progress and deck shown only on the demo page. New accounts start empty. */
+export function createDemoSnapshot(today: string): Snapshot {
   const yesterday = addDays(today, -1)
   return {
     settings: { language: 'en', plan: 'free' },
@@ -235,6 +236,39 @@ export function createSeed(today: string): Snapshot {
       missed: [],
       masteredIds: [],
     },
-    decks: [securityDeck(today)],
+    decks: [createSampleDeck(today)],
   }
+}
+
+export const DEMO_NOTES = SAMPLE_NOTES_EN
+
+export function createSeed(): Snapshot {
+  return {
+    settings: { language: 'en', plan: 'free' },
+    progress: {
+      streak: 0,
+      lastStudyDate: null,
+      reviewsTotal: 0,
+      againCount: 0,
+      hardCount: 0,
+      goodCount: 0,
+      easyCount: 0,
+      quizAttempts: [],
+      examAttempts: [],
+      missed: [],
+      masteredIds: [],
+    },
+    decks: [],
+  }
+}
+
+/** True when a stored snapshot is the untouched demo content that older versions seeded on first run. */
+export function isLegacySeed(snap: Snapshot): boolean {
+  return (
+    snap.decks.length === 1 &&
+    snap.decks[0]?.id === 'starter-security-plus' &&
+    snap.progress.reviewsTotal === 24 &&
+    snap.progress.quizAttempts.every((attempt) => attempt.id.startsWith('seed-')) &&
+    (snap.progress.examAttempts ?? []).every((attempt) => attempt.id.startsWith('seed-'))
+  )
 }

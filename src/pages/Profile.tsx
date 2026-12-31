@@ -33,6 +33,11 @@ export function Profile() {
           <button type="button" className={`${primaryBtn} btn-block mt-6`} onClick={() => app.openAuth('signin')}>
             {t(app.locale, 'signIn')}
           </button>
+          {!isNativeIos() ? (
+            <button type="button" className={`${secondaryBtn} btn-block mt-3`} data-testid="profile-upgrade" onClick={() => app.openUpgrade()}>
+              {t(app.locale, 'profileUpgrade')}
+            </button>
+          ) : null}
         </section>
         <section className="notebook profile-card">
           <AnimationsToggle />
@@ -113,7 +118,7 @@ export function Profile() {
         ) : (
           <div className="profile-membership-actions">
             <p className="profile-help">{t(app.locale, 'profileCancelHint')}</p>
-            <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void manageBilling()} disabled={busy}>
+            <button type="button" className={`${primaryBtn} btn-block`} data-testid={isPro ? 'profile-manage-billing' : 'profile-upgrade'} onClick={() => void manageBilling()} disabled={busy}>
               {isPro ? t(app.locale, 'profileManageBilling') : t(app.locale, 'profileUpgrade')}
             </button>
           </div>
