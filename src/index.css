@@ -971,7 +971,19 @@ select {
     align-self: center;
   }
 
-  .mobile-bottom-item[aria-current='page'] {
+  .mobile-bottom-menu-trigger {
+  border: 1px solid var(--color-ember, var(--primary));
+  background: var(--color-rose, rgba(34, 211, 238, 0.12));
+  color: var(--color-ember, var(--primary));
+  font-weight: 800;
+}
+
+.mobile-bottom-menu-trigger .mobile-bottom-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.mobile-bottom-item[aria-current='page'] {
     color: var(--primary);
   }
 
