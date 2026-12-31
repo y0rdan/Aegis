@@ -1,3 +1,7 @@
+/**
+ * Module overview: Tests validating the certification data definitions and expected metadata.
+ */
+
 import { describe, expect, it } from 'vitest'
 import sql from '../../migrations/0001_init.sql?raw'
 import { createSeed, SAMPLE_NOTES_EN } from './samples'
