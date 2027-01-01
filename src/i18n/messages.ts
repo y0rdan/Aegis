@@ -504,7 +504,7 @@ const en = {
   certOpen: 'Open set',
   certCreate: 'Start this exam',
   animationsTitle: 'Motion and animations',
-  animationsHint: 'Turn this off to restore the original static dashboard. Reduced-motion settings still skip movement.',
+  animationsHint: 'Turn this off to restore the original static interface. Reduced-motion settings still skip movement.',
   animationsOn: 'On',
   animationsOff: 'Off',
 } as const
@@ -1011,7 +1011,7 @@ const es = {
   certOpen: 'Abrir set',
   certCreate: 'Empezar este examen',
   animationsTitle: 'Movimiento y animaciones',
-  animationsHint: 'Desactívalo para volver al panel estático original. Si el sistema pide menos movimiento, no hay animación.',
+  animationsHint: 'Desactívalo para volver a la interfaz estática original. Si el sistema pide menos movimiento, no hay animación.',
   animationsOn: 'Activadas',
   animationsOff: 'Desactivadas',
 } satisfies { [K in keyof typeof en]: string }

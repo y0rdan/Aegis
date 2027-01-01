@@ -196,7 +196,7 @@ export function Dashboard() {
   const streakProgress = streakDialPercent(streak)
   const dueProgress = dueTodayDialPercent(dueCards)
   return (
-    <div data-testid="dashboard" className="space-y-4 sm:space-y-6">
+    <div data-testid="dashboard" className="page-stack space-y-4 sm:space-y-6">
       {checkout === 'success' ? <p className="banner banner-ok">{t(app.locale, 'billingSuccess')}</p> : null}
       {checkout === 'cancel' ? <p className="banner banner-warn">{t(app.locale, 'billingCancel')}</p> : null}
 
@@ -292,7 +292,7 @@ export function Dashboard() {
               <Link to="/create" className={inkBtn}>{t(app.locale, 'newDeck')}</Link>
             </div>
             {app.decks.length === 0 ? (
-              <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/70 px-4 py-5">
+              <div className="empty-state mt-3 rounded-2xl border border-dashed border-line bg-card/70 px-4 py-5">
                 <h3 className="font-display text-xl">{t(app.locale, 'emptyTitle')}</h3>
                 <p className="mt-1 max-w-md text-sm text-muted">{t(app.locale, 'emptyBody')}</p>
                 <Link to="/demo" className={cx(secondaryBtn, 'mt-3')}>
@@ -300,7 +300,7 @@ export function Dashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="stagger-list mt-3 grid gap-3 sm:grid-cols-2">
                 {app.decks.slice(0, 4).map((deck) => (
                   <DeckCard key={deck.id} deck={deck} today={today} />
                 ))}
@@ -366,7 +366,7 @@ function DeckCard({ deck, today }: { deck: Deck; today: string }) {
             {t(app.locale, 'moreActions')}
           </button>
           {menu ? (
-            <div className="absolute right-0 z-10 mt-2 w-44 rounded-2xl border border-line bg-card p-2 shadow-lg">
+            <div className="menu-pop absolute right-0 z-10 mt-2 w-44 rounded-2xl border border-line bg-card p-2 shadow-lg">
               <button type="button" className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-paper" onClick={() => { setRenaming(true); setMenu(false) }}>
                 {t(app.locale, 'renameDeck')}
               </button>

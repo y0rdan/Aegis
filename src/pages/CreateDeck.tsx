@@ -203,7 +203,7 @@ export function CreateDeck() {
   }
 
   return (
-    <div data-testid="create-deck" className="space-y-6">
+    <div data-testid="create-deck" className="page-stack space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl">{t(app.locale, 'createTitle')}</h1>
@@ -243,7 +243,7 @@ export function CreateDeck() {
               setError(null)
             }}
             className={cx(
-              'rounded-3xl border px-4 py-4 text-left',
+              'source-tab rounded-3xl border px-4 py-4 text-left',
               tab === id ? 'border-ember bg-card shadow-sm' : 'border-line bg-card/60',
             )}
           >
@@ -347,8 +347,16 @@ export function CreateDeck() {
         </div>
       ) : null}
 
+      {busy ? (
+        <div className="grid gap-2" aria-hidden="true">
+          <span className="shimmer-block h-3 rounded-full" />
+          <span className="shimmer-block h-3 w-5/6 rounded-full" />
+          <span className="shimmer-block h-3 w-2/3 rounded-full" />
+        </div>
+      ) : null}
+
       {error ? (
-        <div role="alert" className="rounded-2xl bg-rose px-4 py-3 text-sm font-medium text-ember-deep">
+        <div role="alert" className="banner banner-error rounded-2xl bg-rose px-4 py-3 text-sm font-medium text-ember-deep">
           <p>{t(app.locale, error)}</p>
           {errorDetail ? <p className="mt-2 text-xs font-normal">{t(app.locale, 'serverDetail')}: {errorDetail}</p> : null}
           {errorDetail ? <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => void generate()} disabled={busy || extracting}>{t(app.locale, 'retry')}</button> : null}
@@ -365,7 +373,7 @@ export function CreateDeck() {
       </button>
 
       {draft ? (
-        <section id="preview" className="scroll-mt-24 space-y-4">
+        <section id="preview" className="page-stack scroll-mt-24 space-y-4">
           <div>
             <h2 className="font-display text-3xl">{t(app.locale, 'previewTitle')}</h2>
             <p className="mt-1 text-sm text-muted">{t(app.locale, 'previewBody')}</p>
@@ -390,7 +398,7 @@ export function CreateDeck() {
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
             />
           </Field>
-          <ol className="space-y-4">
+          <ol className="stagger-list space-y-4">
             {draft.cards.map((card, index) => (
               <li key={card.key} className="rounded-3xl border border-line bg-card p-4">
                 <div className="mb-3 flex items-center justify-between">

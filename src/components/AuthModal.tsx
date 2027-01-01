@@ -129,7 +129,7 @@ export function AuthModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-5 shadow-2xl sm:p-6"
+        className="modal-sheet page-stack w-full max-w-md rounded-[1.75rem] bg-card p-5 shadow-2xl sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

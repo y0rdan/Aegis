@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { CertBadge, Pill, inkBtn, sourceKey } from '../components/ui'
+import { AnimatedStat, CertBadge, Pill, inkBtn, sourceKey } from '../components/ui'
 import { ensurePack } from '../lib/studyPack'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { t } from '../i18n'
@@ -21,7 +21,7 @@ export function DeckDetail() {
 
   if (!deck) {
     return (
-      <div className="mx-auto max-w-lg py-10">
+      <div className="empty-state mx-auto max-w-lg py-10">
         <h1 className="font-display text-4xl">{t(app.locale, 'deckMissing')}</h1>
         <Link to="/" className="mt-4 inline-block font-semibold text-ember">
           {t(app.locale, 'backHome')}
@@ -42,11 +42,11 @@ export function DeckDetail() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="page-stack space-y-6">
       <Link to="/" className="text-sm font-semibold text-muted">
         ← {t(app.locale, 'backLink')}
       </Link>
-      {saved ? <p className="rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'savedBanner')}</p> : null}
+      {saved ? <p className="banner banner-ok rounded-2xl bg-pine-soft px-4 py-3 text-sm">{t(app.locale, 'savedBanner')}</p> : null}
       {deck.demo ? <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">{t(app.locale, 'demoNote')}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Pill className="bg-card">{deck.language === 'es' ? 'ES' : 'EN'}</Pill>
@@ -72,7 +72,7 @@ export function DeckDetail() {
         {due === 0 ? t(app.locale, 'noneDue') : t(app.locale, 'dueCount', { count: due })}
       </p>
       <p className="font-mono text-sm font-semibold">
-        {readiness.score}% · {t(app.locale, readinessKey(readiness.status))}
+        <AnimatedStat value={readiness.score} suffix="%" /> · {t(app.locale, readinessKey(readiness.status))}
         {' · '}
         {t(app.locale, 'questionsCount', { count: pack.examQuestions.length })}
       </p>
@@ -88,7 +88,7 @@ export function DeckDetail() {
       </div>
       <section>
         <h2 className="font-display text-2xl">{t(app.locale, 'cardsHeading')}</h2>
-        <ol className="mt-3 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
+        <ol className="stagger-list mt-3 divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card">
           {deck.cards.map((card, index) => (
             <li key={card.id} className="grid gap-2 px-4 py-4 sm:grid-cols-[auto_1fr_auto] sm:items-start">
               <span className="font-display text-lg text-muted">{String(index + 1).padStart(2, '0')}</span>

@@ -4,7 +4,7 @@ import { t } from '../i18n'
 import { calculateReadiness, readinessKey } from '../lib/readiness'
 import { ensurePack } from '../lib/studyPack'
 import { useApp } from '../state/AppState'
-import { CertBadge } from '../components/ui'
+import { AnimatedStat, CertBadge } from '../components/ui'
 
 export function ExamReadiness() {
   const app = useApp()
@@ -24,7 +24,7 @@ export function ExamReadiness() {
 
   if (attempted.length === 0) {
     return (
-      <div data-testid="readiness" className="space-y-4">
+      <div data-testid="readiness" className="empty-state page-stack space-y-4">
         <h1 className="display">{t(app.locale, 'readinessPageTitle')}</h1>
         <p className="max-w-xl text-sm leading-relaxed text-muted">{t(app.locale, 'readinessEmpty')}</p>
         <Link to="/review" className="btn btn-primary">{t(app.locale, 'readinessStart')}</Link>
@@ -33,20 +33,26 @@ export function ExamReadiness() {
   }
 
   return (
-    <div data-testid="readiness" className="space-y-6">
+    <div data-testid="readiness" className="page-stack space-y-6">
       <h1 className="display">{t(app.locale, 'readinessPageTitle')}</h1>
       <section className="rounded-3xl border border-line bg-card p-5">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">{t(app.locale, 'readinessOverall')}</p>
-        <p className="mt-2 font-display text-5xl">{overall}%</p>
+        <p className="mt-2 font-display text-5xl"><AnimatedStat value={overall} suffix="%" /></p>
+        <div className="motion-bar mt-4 h-2 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+          <div className="motion-bar-fill h-full rounded-full bg-pine" style={{ width: `${overall}%` }} />
+        </div>
       </section>
-      <ul className="space-y-3">
+      <ul className="stagger-list space-y-3">
         {rows.map(({ deck, result }) => {
           const strong = result.weakAreas.length === 0 && result.score >= 70
           return (
-            <li key={deck.id} className="rounded-3xl border border-line bg-card p-5">
+            <li key={deck.id} className="pick-card rounded-3xl border border-line bg-card p-5">
               <p className="font-display text-2xl">{deck.title}</p>
               {deck.cert ? <div className="mt-1"><CertBadge code={deck.cert} /></div> : null}
-              <p className="mt-1 text-sm font-semibold">{t(app.locale, 'readinessDeckScore', { score: result.score, status: t(app.locale, readinessKey(result.status)) })}</p>
+              <p className="mt-1 text-sm font-semibold"><AnimatedStat value={result.score} suffix="%" /> · {t(app.locale, readinessKey(result.status))}</p>
+              <div className="motion-bar mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${result.score}%` }} />
+              </div>
               <p className="mt-3 text-sm text-muted">
                 {strong || result.weakAreas.length === 0 ? t(app.locale, 'readinessStrong') : t(app.locale, 'readinessWeak')}
                 {result.weakAreas.length > 0 ? `: ${result.weakAreas.map((area) => area.topic).join(', ')}` : ''}

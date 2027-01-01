@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CertBadge, Pill, primaryBtn, secondaryBtn } from '../components/ui'
+import { AnimatedStat, CertBadge, Pill, primaryBtn, secondaryBtn } from '../components/ui'
 import { DEMO_NOTES, createDemoSnapshot } from '../data/samples'
 import { t, type MessageKey } from '../i18n'
 import { cx } from '../lib/cx'
@@ -76,7 +76,7 @@ export function Demo() {
   const canUpgrade = app.plan !== 'pro' && !isNativeIos()
 
   return (
-    <div data-testid="demo-page" className="demo-page mx-auto max-w-3xl space-y-4 sm:space-y-6">
+    <div data-testid="demo-page" className="demo-page page-stack mx-auto max-w-3xl space-y-4 sm:space-y-6">
       <header className="dashboard-hero">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'navDemo')}</p>
         <h2 className="display mt-1 text-3xl sm:text-4xl">{t(app.locale, 'demoTitle')}</h2>
@@ -133,7 +133,7 @@ export function Demo() {
               ))}
             </div>
             {rated ? (
-              <p className="mt-3 text-sm font-semibold" role="status">
+              <p className="feedback-panel mt-3 text-sm font-semibold" role="status">
                 {t(app.locale, 'demoCardsRated', { grade: t(app.locale, GRADES.find((item) => item.grade === rated)!.key) })}
               </p>
             ) : null}
@@ -143,7 +143,7 @@ export function Demo() {
 
       <Step n={4} id="demo-exam" title={t(app.locale, 'demoExamTitle')} body={t(app.locale, 'demoExamBody')} to="/exam">
         <p className="text-sm font-semibold leading-relaxed">{question.prompt}</p>
-        <div className="mt-3 grid gap-2">
+        <div className="stagger-list mt-3 grid gap-2">
           {question.choices.map((choice) => {
             const revealed = picked !== null
             const isCorrect = choice.id === question.correctChoiceId
@@ -155,8 +155,8 @@ export function Demo() {
                 onClick={() => setPicked(choice.id)}
                 className={cx(
                   'qod-choice rounded-xl border border-line px-3 py-2 text-left text-sm',
-                  revealed && isCorrect && 'qod-choice-correct border-pine bg-pine-soft',
-                  revealed && choice.id === picked && !isCorrect && 'qod-choice-wrong border-ember bg-rose',
+                  revealed && isCorrect && 'qod-correct qod-choice-correct border-pine bg-pine-soft',
+                  revealed && choice.id === picked && !isCorrect && 'qod-wrong qod-choice-wrong border-ember bg-rose',
                 )}
               >
                 {choice.text}
@@ -164,7 +164,7 @@ export function Demo() {
             )
           })}
         </div>
-        <p className={cx('mt-3 text-sm', picked ? 'font-semibold' : 'text-muted')} role="status">
+        <p className={cx('mt-3 text-sm', picked ? 'feedback-panel font-semibold' : 'text-muted')} role="status">
           {picked
             ? `${picked === question.correctChoiceId ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}. ${question.explanation}`
             : t(app.locale, 'demoExamPick')}
@@ -217,11 +217,11 @@ export function Demo() {
         <div className="rounded-2xl border border-line bg-card p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{t(app.locale, 'demoReadinessSample')}</p>
           <p className="mt-1 flex items-baseline gap-3">
-            <span className="font-display text-4xl" data-testid="demo-readiness-score">{readiness.score}%</span>
+            <span className="font-display text-4xl" data-testid="demo-readiness-score"><AnimatedStat value={readiness.score} suffix="%" /></span>
             <span className="text-sm font-semibold">{t(app.locale, readinessKey(readiness.status))}</span>
           </p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
-            <div className="h-full rounded-full bg-pine" style={{ width: `${readiness.score}%` }} />
+          <div className="motion-bar mt-3 h-2 overflow-hidden rounded-full bg-paper-deep" aria-hidden="true">
+            <div className="motion-bar-fill h-full rounded-full bg-pine" style={{ width: `${readiness.score}%` }} />
           </div>
           {examAttempt ? (
             <ul className="mt-4 space-y-1 text-sm">

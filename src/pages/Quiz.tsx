@@ -8,6 +8,7 @@ import { toMissed } from '../lib/missed'
 import { QUESTION_LIMIT_MS, buildQuiz, scoreQuiz, type QuizAnswer, type QuizQuestion } from '../lib/quiz'
 import { useRevealAction, useScrollPageTop } from '../lib/useActionScroll'
 import { useApp } from '../state/AppState'
+import { AnimatedStat } from '../components/ui'
 import type { ExamQuestion, Locale } from '../types'
 
 const letters = ['A', 'B', 'C', 'D']
@@ -97,7 +98,7 @@ export function Quiz() {
 
   if (!deck) {
     return (
-      <div className="study-shell mx-auto max-w-xl">
+      <div className="empty-state study-shell mx-auto max-w-xl">
         <h1 className="display">{t(app.locale, 'deckMissing')}</h1>
         <Link to="/" className="mt-4 inline-block font-semibold text-ember">
           {t(app.locale, 'backHome')}
@@ -108,7 +109,7 @@ export function Quiz() {
 
   if (questions.length === 0) {
     return (
-      <div className="study-shell mx-auto max-w-xl">
+      <div className="empty-state study-shell mx-auto max-w-xl">
         <h1 className="display">{t(app.locale, 'quizEmpty')}</h1>
         <Link to={`/deck/${deck.id}`} className="mt-4 inline-block font-semibold text-ember">
           {t(app.locale, 'backLink')}
@@ -122,17 +123,17 @@ export function Quiz() {
     const missed = answers.filter((answer) => !answer.correct)
     const tone = score.percent >= 80 ? 'text-pine' : score.percent >= 50 ? 'text-ink' : 'text-ember'
     return (
-      <div data-testid="quiz" className="study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
+      <div data-testid="quiz" className="page-stack study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ember">{t(app.locale, 'timedQuiz')}</p>
         <h1 className="display mt-3">{t(app.locale, 'scoreTitle')}</h1>
-        <p className={cx('display-xl mt-4', tone)}>{score.percent}%</p>
+        <p className={cx('display-xl mt-4', tone)}><AnimatedStat value={score.percent} suffix="%" /></p>
         <p className="mt-2 text-muted">
           {t(app.locale, 'scoreLine', { correct: score.correct, total: score.total })}
           {' · '}
           {t(app.locale, 'avgTime', { count: score.avgSeconds })}
         </p>
         <h2 className="mt-8 font-display text-2xl">{missed.length === 0 ? t(app.locale, 'noneMissed') : t(app.locale, 'missedTitle')}</h2>
-        <ul className="mt-3 space-y-2">
+        <ul className="stagger-list mt-3 space-y-2">
           {missed.map((answer) => {
             const card = deck.cards.find((item) => item.id === answer.cardId)
             return (
@@ -198,7 +199,7 @@ export function Quiz() {
   }
 
   return (
-    <div data-testid="quiz" className="study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
+    <div data-testid="quiz" className="page-stack study-shell mx-auto flex min-h-dvh max-w-xl flex-col">
       <div className="flex items-center justify-between gap-3">
         <Link to={`/deck/${deck.id}`} className="text-sm font-semibold text-muted">
           ← {t(app.locale, 'backLink')}
@@ -216,11 +217,11 @@ export function Quiz() {
           {formatClock(left)}
         </p>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep">
+      <div className="motion-bar mt-3 h-1.5 overflow-hidden rounded-full bg-paper-deep">
         <div className={cx('h-full rounded-full', left <= 5_000 ? 'bg-ember' : 'bg-pine')} style={{ width: `${ratio * 100}%` }} />
       </div>
       <h1 className="card-face-text mt-6">{question.prompt}</h1>
-      <div className="mt-5 grid gap-3" role="listbox" aria-label={question.prompt}>
+      <div className="stagger-list mt-5 grid gap-3" role="listbox" aria-label={question.prompt}>
         {question.choices.map((choice, choiceIndex) => {
           const isCorrect = choice.id === question.correctChoiceId
           const isPicked = choice.id === picked
@@ -234,8 +235,8 @@ export function Quiz() {
               className={cx(
                 'choice',
                 !revealed && 'hover:border-ink',
-                revealed && isCorrect && 'border-pine bg-pine-soft',
-                revealed && isPicked && !isCorrect && 'border-ember bg-rose',
+                revealed && isCorrect && 'choice-correct border-pine bg-pine-soft',
+                revealed && isPicked && !isCorrect && 'choice-wrong border-ember bg-rose',
                 revealed && !isCorrect && !isPicked && 'border-line bg-card opacity-70',
               )}
             >
@@ -246,7 +247,7 @@ export function Quiz() {
         })}
       </div>
       {phase === 'feedback' ? (
-        <div className="mt-4 rounded-2xl bg-card p-4" role="status">
+        <div className="feedback-panel mt-4 rounded-2xl bg-card p-4" role="status">
           <p className="font-semibold">
             {timedOut ? t(app.locale, 'timesUp') : picked === question.correctChoiceId ? t(app.locale, 'correct') : t(app.locale, 'incorrect')}
           </p>

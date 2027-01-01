@@ -125,7 +125,7 @@ export function UpgradeModal() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="upgrade-title"
-          className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+          className="modal-sheet page-stack w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="flex items-start justify-between gap-4">
@@ -150,7 +150,7 @@ export function UpgradeModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="upgrade-title"
-        className="modal-sheet w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
+        className="modal-sheet page-stack w-full max-w-md rounded-[1.75rem] bg-card p-4 shadow-2xl sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -167,7 +167,7 @@ export function UpgradeModal() {
             {t(locale, 'close')}
           </button>
         </div>
-        <div className="mt-4 space-y-2" role="listbox" aria-label={t(locale, 'pricingTitle')}>
+        <div className="stagger-list mt-4 space-y-2" role="listbox" aria-label={t(locale, 'pricingTitle')}>
           {priceCards(locale).map((item) => {
             const active = selected === item.id
             return (
@@ -178,7 +178,7 @@ export function UpgradeModal() {
                 aria-selected={active}
                 data-testid={`modal-price-${item.id}`}
                 className={cx(
-                  'w-full rounded-2xl border px-3 py-2.5 text-left',
+                  'price-card w-full rounded-2xl border px-3 py-2.5 text-left',
                   item.highlight ? 'border-ember bg-rose/50' : 'border-line bg-paper/40',
                   active && 'ring-2 ring-ember',
                 )}
