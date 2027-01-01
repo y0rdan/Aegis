@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   ANIMATIONS_ENABLED,
+  ANIMATIONS_ROOT_CLASS,
   ANIMATIONS_STORAGE_KEY,
   readAnimationsPreference,
   writeAnimationsPreference,
@@ -51,5 +52,9 @@ describe('animations preference', () => {
     writeAnimationsPreference(true)
     expect(localStorage.getItem(ANIMATIONS_STORAGE_KEY)).toBe('on')
     expect(readAnimationsPreference()).toBe(true)
+  })
+
+  it('keeps the shared animations-on class name', () => {
+    expect(ANIMATIONS_ROOT_CLASS).toBe('animations-on')
   })
 })

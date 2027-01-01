@@ -685,6 +685,24 @@ select {
   max-height: none;
 }
 
+.dashboard-panel {
+  min-width: 0;
+  padding: 1.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.5rem;
+  background: var(--color-card);
+}
+
+.dashboard-panel.dashboard-metrics {
+  background: color-mix(in srgb, var(--color-card) 72%, var(--color-paper));
+}
+
+.dashboard-qod {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .dashboard-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1266,6 +1284,48 @@ select {
   }
 }
 
+@keyframes aegis-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes aegis-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aegis-slide-up {
+  from {
+    opacity: 0.86;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes aegis-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@keyframes aegis-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes aegis-bar {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html.animations-on .route-view {
     animation: aegis-route 280ms ease both;
@@ -1277,6 +1337,10 @@ select {
 
   html.animations-on .nav-drawer {
     animation: aegis-drawer-in 260ms ease both;
+  }
+
+  html.animations-on .nav-scrim {
+    animation: aegis-fade 220ms ease both;
   }
 
   html.animations-on :is(a[href], button):not(:disabled) {
@@ -1296,25 +1360,27 @@ select {
     transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
-  .dashboard-panel {
-  min-width: 0;
-  padding: 1.4rem;
-  border: 1px solid var(--color-line);
-  border-radius: 1.5rem;
-  background: var(--color-card);
-}
+  html.animations-on :is(input, select, textarea):focus {
+    box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / 0.18);
+  }
 
-.dashboard-panel.dashboard-metrics {
-  background: color-mix(in srgb, var(--color-card) 72%, var(--color-paper));
-}
+  html.animations-on .page-stack > * {
+    animation: aegis-rise 420ms ease both;
+  }
 
-.dashboard-qod {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
+  html.animations-on .page-stack > *:nth-child(1) { animation-delay: 16ms; }
+  html.animations-on .page-stack > *:nth-child(2) { animation-delay: 48ms; }
+  html.animations-on .page-stack > *:nth-child(3) { animation-delay: 80ms; }
+  html.animations-on .page-stack > *:nth-child(4) { animation-delay: 112ms; }
+  html.animations-on .page-stack > *:nth-child(5) { animation-delay: 144ms; }
+  html.animations-on .page-stack > *:nth-child(6) { animation-delay: 176ms; }
+  html.animations-on .page-stack > *:nth-child(7) { animation-delay: 208ms; }
+  html.animations-on .page-stack > *:nth-child(8) { animation-delay: 240ms; }
+  html.animations-on .page-stack > *:nth-child(9) { animation-delay: 272ms; }
+  html.animations-on .page-stack > *:nth-child(10) { animation-delay: 304ms; }
+  html.animations-on .page-stack > *:nth-child(n+11) { animation-delay: 320ms; }
 
-.dashboard-layout > * {
+  html.animations-on .dashboard-layout > * {
     animation: aegis-rise 460ms ease both;
   }
 
@@ -1326,12 +1392,36 @@ select {
   html.animations-on .dashboard-layout > *:nth-child(6) { animation-delay: 270ms; }
   html.animations-on .dashboard-layout > *:nth-child(7) { animation-delay: 320ms; }
 
+  html.animations-on .stagger-list > * {
+    animation: aegis-rise 380ms ease both;
+  }
+
+  html.animations-on .stagger-list > *:nth-child(1) { animation-delay: 20ms; }
+  html.animations-on .stagger-list > *:nth-child(2) { animation-delay: 55ms; }
+  html.animations-on .stagger-list > *:nth-child(3) { animation-delay: 90ms; }
+  html.animations-on .stagger-list > *:nth-child(4) { animation-delay: 125ms; }
+  html.animations-on .stagger-list > *:nth-child(5) { animation-delay: 160ms; }
+  html.animations-on .stagger-list > *:nth-child(6) { animation-delay: 195ms; }
+  html.animations-on .stagger-list > *:nth-child(7) { animation-delay: 230ms; }
+  html.animations-on .stagger-list > *:nth-child(8) { animation-delay: 265ms; }
+  html.animations-on .stagger-list > *:nth-child(n+9) { animation-delay: 290ms; }
+
   html.animations-on .arc-metric,
   html.animations-on .deck-card,
   html.animations-on .dashboard-mode,
   html.animations-on .dashboard-qod,
   html.animations-on .btn,
-  html.animations-on .qod-choice {
+  html.animations-on .qod-choice,
+  html.animations-on .choice,
+  html.animations-on .rate,
+  html.animations-on .pick-card,
+  html.animations-on .source-tab,
+  html.animations-on .price-card,
+  html.animations-on .profile-stat,
+  html.animations-on .demo-card,
+  html.animations-on .demo-step,
+  html.animations-on .guide-section,
+  html.animations-on .empty-state {
     transition:
       transform 180ms ease,
       box-shadow 180ms ease,
@@ -1342,12 +1432,18 @@ select {
 
   html.animations-on .arc-metric:hover,
   html.animations-on .deck-card:hover,
-  html.animations-on .dashboard-qod:hover {
+  html.animations-on .dashboard-qod:hover,
+  html.animations-on .pick-card:hover,
+  html.animations-on .demo-step:hover,
+  html.animations-on .guide-section:hover {
     transform: translateY(-2px);
     box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.22), 0 12px 28px rgba(0, 0, 0, 0.28);
   }
 
-  html.animations-on .dashboard-mode:hover {
+  html.animations-on .dashboard-mode:hover,
+  html.animations-on .source-tab:hover,
+  html.animations-on .price-card:hover,
+  html.animations-on .profile-stat:hover {
     transform: translateY(-2px);
     box-shadow: 0 0 16px rgb(var(--primary-rgb) / 0.16);
   }
@@ -1357,7 +1453,9 @@ select {
     box-shadow: 0 0 14px rgb(var(--primary-rgb) / 0.18);
   }
 
-  html.animations-on .qod-choice:hover:not(:disabled) {
+  html.animations-on .qod-choice:hover:not(:disabled),
+  html.animations-on .choice:hover:not(:disabled),
+  html.animations-on .rate:hover:not(:disabled) {
     border-color: var(--primary);
     box-shadow: 0 0 12px rgb(var(--primary-rgb) / 0.12);
   }
@@ -1367,29 +1465,106 @@ select {
     transition: stroke 220ms ease;
   }
 
-  html.animations-on .qod-correct {
+  html.animations-on .qod-correct,
+  html.animations-on .choice-correct {
     animation: aegis-pop 340ms ease;
   }
 
-  html.animations-on .qod-wrong {
+  html.animations-on .qod-wrong,
+  html.animations-on .choice-wrong {
     animation: aegis-shake 360ms ease;
   }
 
   html.animations-on .qod-feedback-ok,
-  html.animations-on .qod-feedback-bad {
+  html.animations-on .qod-feedback-bad,
+  html.animations-on .feedback-panel,
+  html.animations-on .banner,
+  html.animations-on .empty-state,
+  html.animations-on .rate-row,
+  html.animations-on .flip-scene {
     animation: aegis-feedback 280ms ease both;
+  }
+
+  html.animations-on .modal-scrim {
+    animation: aegis-fade 200ms ease both;
+  }
+
+  html.animations-on .modal-sheet {
+    animation: aegis-scale-in 260ms cubic-bezier(0.2, 0.72, 0.24, 1) both;
+  }
+
+  html.animations-on .menu-pop {
+    animation: aegis-scale-in 180ms ease both;
+    transform-origin: top right;
+  }
+
+  html.animations-on .motion-bar > * {
+    transform-origin: left center;
+    transition: width 520ms cubic-bezier(0.2, 0.72, 0.24, 1), background-color 180ms ease;
+  }
+
+  html.animations-on .motion-bar-fill {
+    animation: aegis-bar 640ms cubic-bezier(0.2, 0.72, 0.24, 1) both;
+    transform-origin: left center;
+  }
+
+  html.animations-on .loading-pulse {
+    animation: aegis-pulse 1.4s ease-in-out infinite;
+  }
+
+  html.animations-on .shimmer-block {
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--primary-rgb) / 0.04) 0%,
+      rgb(var(--primary-rgb) / 0.16) 45%,
+      rgb(var(--primary-rgb) / 0.04) 90%
+    );
+    background-size: 220% 100%;
+    animation: aegis-shimmer 1.35s linear infinite;
+  }
+
+  html.animations-on .mobile-bottom-item {
+    transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+
+  html.animations-on .mobile-bottom-item:hover,
+  html.animations-on .mobile-bottom-item[aria-current='page'] {
+    transform: translateY(-1px);
+  }
+
+  html.animations-on .guide-panel {
+    animation: aegis-slide-up 240ms ease both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html.animations-on .route-view,
   html.animations-on .route-view > * > *,
+  html.animations-on .page-stack > *,
+  html.animations-on .stagger-list > *,
   html.animations-on .dashboard-layout > *,
   html.animations-on .arc-metric-progress,
   html.animations-on .qod-correct,
   html.animations-on .qod-wrong,
   html.animations-on .qod-feedback-ok,
-  html.animations-on .qod-feedback-bad {
+  html.animations-on .qod-feedback-bad,
+  html.animations-on .choice-correct,
+  html.animations-on .choice-wrong,
+  html.animations-on .feedback-panel,
+  html.animations-on .banner,
+  html.animations-on .empty-state,
+  html.animations-on .rate-row,
+  html.animations-on .flip-scene,
+  html.animations-on .modal-scrim,
+  html.animations-on .modal-sheet,
+  html.animations-on .menu-pop,
+  html.animations-on .nav-drawer,
+  html.animations-on .nav-scrim,
+  html.animations-on .motion-bar-fill,
+  html.animations-on .loading-pulse,
+  html.animations-on .shimmer-block,
+  html.animations-on .guide-panel,
+  html.animations-on .generation-dots span {
     animation: none;
   }
 
@@ -1397,9 +1572,19 @@ select {
   html.animations-on .deck-card:hover,
   html.animations-on .dashboard-qod:hover,
   html.animations-on .dashboard-mode:hover,
-  html.animations-on .btn:hover:not(:disabled) {
+  html.animations-on .btn:hover:not(:disabled),
+  html.animations-on .pick-card:hover,
+  html.animations-on .source-tab:hover,
+  html.animations-on .price-card:hover,
+  html.animations-on .choice:hover:not(:disabled),
+  html.animations-on .rate:hover:not(:disabled) {
     transform: none;
     box-shadow: none;
+  }
+
+  html.animations-on .flashcard-inner,
+  html.animations-on .motion-bar > * {
+    transition: none;
   }
 }
 
@@ -1426,4 +1611,9 @@ select {
 
 .demo-step {
   scroll-margin-top: 4.5rem;
+}
+
+.shimmer-block {
+  display: block;
+  background: var(--surface2);
 }

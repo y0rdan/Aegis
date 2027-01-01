@@ -25,7 +25,7 @@ export function Profile() {
 
   if (app.session.mode !== 'account') {
     return (
-      <div className="profile-page" data-testid="profile-page">
+      <div className="profile-page page-stack" data-testid="profile-page">
         <section className="notebook profile-card">
           <p className="profile-kicker">{t(app.locale, 'account')}</p>
           <h1 className="display mt-2 text-3xl">{t(app.locale, 'profileTitle')}</h1>
@@ -82,7 +82,7 @@ export function Profile() {
   }
 
   return (
-    <div className="profile-page" data-testid="profile-page">
+    <div className="profile-page page-stack" data-testid="profile-page">
       <header className="profile-hero">
         <p className="profile-kicker">{t(app.locale, 'account')}</p>
         <h1 className="display mt-2 text-4xl">{t(app.locale, 'profileTitle')}</h1>
@@ -145,7 +145,7 @@ export function Profile() {
             <span className="text-sm font-semibold">{t(app.locale, 'profileCurrentPassword')}</span>
             <input className={`${fieldClass} mt-2`} type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
           </label>
-          {message ? <p className="text-sm font-semibold" role="status">{message}</p> : null}
+          {message ? <p className="banner banner-ok text-sm font-semibold" role="status">{message}</p> : null}
           <button type="button" className={`${primaryBtn} btn-block`} onClick={() => void save()} disabled={busy || !email || !currentPassword}>
             {busy ? t(app.locale, 'authWorking') : t(app.locale, 'profileSave')}
           </button>

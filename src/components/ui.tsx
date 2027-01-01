@@ -7,6 +7,8 @@ import { cx } from '../lib/cx'
 import type { DeckSource } from '../types'
 import { t, type MessageKey } from '../i18n'
 import type { Locale } from '../types'
+import { useAnimatedNumber } from '../lib/useAnimatedPercent'
+import { useAnimationsPreference } from '../lib/useAnimations'
 
 export const primaryBtn = 'btn btn-primary'
 export const secondaryBtn = 'btn btn-secondary'
@@ -100,6 +102,25 @@ export function Pill({ children, className }: { children: ReactNode; className?:
   return (
     <span className={cx('inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold', className)}>
       {children}
+    </span>
+  )
+}
+
+export function AnimatedStat({
+  value,
+  suffix = '',
+  className,
+}: {
+  value: number
+  suffix?: string
+  className?: string
+}) {
+  const { motion } = useAnimationsPreference()
+  const shown = useAnimatedNumber(value, motion)
+  return (
+    <span className={className}>
+      {motion ? shown : Math.round(value)}
+      {suffix}
     </span>
   )
 }
